@@ -1,0 +1,313 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?eclipse version="3.4"?>
+<plugin>
+   <!-- New Project Wizard -->
+   <extension point="org.eclipse.ui.newWizards">
+      <category
+            id="org.eclipse.cmt.conan.ui.wizards.category"
+            name="Conan C++"/>
+      <wizard
+            id="org.eclipse.cmt.conan.ui.wizards.newConanProject"
+            name="Conan C++ Project"
+            category="org.eclipse.cmt.conan.ui.wizards.category"
+            class="org.eclipse.cmt.conan.ui.wizards.NewConanProjectWizard"
+            project="true">
+         <description>Create a new C++ project configured with Conan 2.x, Python venv, and CMake integration.</description>
+      </wizard>
+   </extension>
+
+   <!-- Global Preference Pages -->
+   <extension point="org.eclipse.ui.preferencePages">
+      <page
+            id="org.eclipse.cmt.conan.ui.preferences.main"
+            name="Conan C++"
+            class="org.eclipse.cmt.conan.ui.preferences.ConanMainPreferencePage"/>
+      <page
+            id="org.eclipse.cmt.conan.ui.preferences.pythonVenv"
+            name="Python &amp; Virtual Environments"
+            category="org.eclipse.cmt.conan.ui.preferences.main"
+            class="org.eclipse.cmt.conan.ui.preferences.PythonVenvPreferencePage"/>
+      <page
+            id="org.eclipse.cmt.conan.ui.preferences.remotes"
+            name="Remote Registries"
+            category="org.eclipse.cmt.conan.ui.preferences.main"
+            class="org.eclipse.cmt.conan.ui.preferences.ConanRemotesPreferencePage"/>
+      <page
+            id="org.eclipse.cmt.conan.ui.preferences.profiles"
+            name="Profiles"
+            category="org.eclipse.cmt.conan.ui.preferences.main"
+            class="org.eclipse.cmt.conan.ui.preferences.ConanProfilesPreferencePage"/>
+      <page
+            id="org.eclipse.cmt.conan.ui.preferences.targets"
+            name="Build Targets &amp; SSH Remotes"
+            category="org.eclipse.cmt.conan.ui.preferences.main"
+            class="org.eclipse.cmt.conan.ui.preferences.BuildTargetsPreferencePage"/>
+   </extension>
+
+   <!-- Project Property Pages -->
+   <extension point="org.eclipse.ui.propertyPages">
+      <page
+            id="org.eclipse.cmt.conan.ui.properties.main"
+            name="Conan C++"
+            class="org.eclipse.cmt.conan.ui.properties.ConanProjectPropertyPage">
+         <enabledWhen>
+            <adapt type="org.eclipse.core.resources.IProject"/>
+         </enabledWhen>
+      </page>
+      <page
+            id="org.eclipse.cmt.conan.ui.properties.remotes"
+            name="Remote Registries"
+            category="org.eclipse.cmt.conan.ui.properties.main"
+            class="org.eclipse.cmt.conan.ui.properties.ConanProjectRemotesPropertyPage">
+         <enabledWhen>
+            <adapt type="org.eclipse.core.resources.IProject"/>
+         </enabledWhen>
+      </page>
+      <page
+            id="org.eclipse.cmt.conan.ui.properties.profiles"
+            name="Profiles"
+            category="org.eclipse.cmt.conan.ui.properties.main"
+            class="org.eclipse.cmt.conan.ui.properties.ConanProjectProfilesPropertyPage">
+         <enabledWhen>
+            <adapt type="org.eclipse.core.resources.IProject"/>
+         </enabledWhen>
+      </page>
+   </extension>
+
+   <!-- Commands & Handlers -->
+   <extension point="org.eclipse.ui.commands">
+      <category
+            id="org.eclipse.cmt.conan.ui.commands.category"
+            name="Conan C++"/>
+      <command
+            id="org.eclipse.cmt.conan.ui.commands.toggleConan"
+            name="Enable/Disable Conan C++ Feature"
+            categoryId="org.eclipse.cmt.conan.ui.commands.category"/>
+      <command
+            id="org.eclipse.cmt.conan.ui.commands.enableConan"
+            name="Enable Conan C++ Support"
+            categoryId="org.eclipse.cmt.conan.ui.commands.category"/>
+      <command
+            id="org.eclipse.cmt.conan.ui.commands.disableConan"
+            name="Disable Conan C++ Support"
+            categoryId="org.eclipse.cmt.conan.ui.commands.category"/>
+      <command
+            id="org.eclipse.cmt.conan.ui.commands.runInstall"
+            name="Run Conan Install"
+            categoryId="org.eclipse.cmt.conan.ui.commands.category"/>
+      <command
+            id="org.eclipse.cmt.conan.ui.commands.runCmakeBuild"
+            name="Build with CMake + Ninja (Local / SSH)"
+            categoryId="org.eclipse.cmt.conan.ui.commands.category"/>
+      <command
+            id="org.eclipse.cmt.conan.ui.commands.runTestPackage"
+            name="Run Conan test_package (conan create)"
+            categoryId="org.eclipse.cmt.conan.ui.commands.category"/>
+      <command
+            id="org.eclipse.cmt.conan.ui.commands.runConanTest"
+            name="Run Conan test (test_package only)"
+            categoryId="org.eclipse.cmt.conan.ui.commands.category"/>
+      <command
+            id="org.eclipse.cmt.conan.ui.commands.runGTest"
+            name="Run GTest / GMock Tests"
+            categoryId="org.eclipse.cmt.conan.ui.commands.category"/>
+      <command
+            id="org.eclipse.cmt.conan.ui.commands.runBenchmark"
+            name="Run Google Benchmarks"
+            categoryId="org.eclipse.cmt.conan.ui.commands.category"/>
+      <command
+            id="org.eclipse.cmt.conan.ui.commands.scaffoldTestPackage"
+            name="Scaffold test_package/ (GTest/GMock + Benchmark)"
+            categoryId="org.eclipse.cmt.conan.ui.commands.category"/>
+      <command
+            id="org.eclipse.cmt.conan.ui.commands.checkUpdates"
+            name="Check Conan Package Updates"
+            categoryId="org.eclipse.cmt.conan.ui.commands.category"/>
+      <command
+            id="org.eclipse.cmt.conan.ui.commands.pushPackage"
+            name="Push / Upload Package to Registry (Local / Nexus)..."
+            categoryId="org.eclipse.cmt.conan.ui.commands.category"/>
+      <command
+            id="org.eclipse.cmt.conan.ui.commands.openProperties"
+            name="Open Conan Configuration..."
+            categoryId="org.eclipse.cmt.conan.ui.commands.category"/>
+   </extension>
+
+   <extension point="org.eclipse.ui.handlers">
+      <handler
+            commandId="org.eclipse.cmt.conan.ui.commands.toggleConan"
+            class="org.eclipse.cmt.conan.ui.handlers.ToggleConanNatureHandler"/>
+      <handler
+            commandId="org.eclipse.cmt.conan.ui.commands.enableConan"
+            class="org.eclipse.cmt.conan.ui.handlers.EnableConanNatureHandler"/>
+      <handler
+            commandId="org.eclipse.cmt.conan.ui.commands.disableConan"
+            class="org.eclipse.cmt.conan.ui.handlers.DisableConanNatureHandler"/>
+      <handler
+            commandId="org.eclipse.cmt.conan.ui.commands.runInstall"
+            class="org.eclipse.cmt.conan.ui.handlers.RunConanInstallHandler"/>
+      <handler
+            commandId="org.eclipse.cmt.conan.ui.commands.runCmakeBuild"
+            class="org.eclipse.cmt.conan.ui.handlers.RunCmakeBuildHandler"/>
+      <handler
+            commandId="org.eclipse.cmt.conan.ui.commands.runTestPackage"
+            class="org.eclipse.cmt.conan.ui.handlers.RunConanTestPackageHandler"/>
+      <handler
+            commandId="org.eclipse.cmt.conan.ui.commands.runConanTest"
+            class="org.eclipse.cmt.conan.ui.handlers.RunConanTestOnlyHandler"/>
+      <handler
+            commandId="org.eclipse.cmt.conan.ui.commands.runGTest"
+            class="org.eclipse.cmt.conan.ui.handlers.RunGTestHandler"/>
+      <handler
+            commandId="org.eclipse.cmt.conan.ui.commands.runBenchmark"
+            class="org.eclipse.cmt.conan.ui.handlers.RunGoogleBenchmarkHandler"/>
+      <handler
+            commandId="org.eclipse.cmt.conan.ui.commands.scaffoldTestPackage"
+            class="org.eclipse.cmt.conan.ui.handlers.ScaffoldTestPackageHandler"/>
+      <handler
+            commandId="org.eclipse.cmt.conan.ui.commands.checkUpdates"
+            class="org.eclipse.cmt.conan.ui.handlers.CheckConanUpdatesHandler"/>
+      <handler
+            commandId="org.eclipse.cmt.conan.ui.commands.pushPackage"
+            class="org.eclipse.cmt.conan.ui.handlers.PushConanPackageHandler"/>
+      <handler
+            commandId="org.eclipse.cmt.conan.ui.commands.openProperties"
+            class="org.eclipse.cmt.conan.ui.handlers.OpenConanPropertiesHandler"/>
+   </extension>
+
+   <!-- Menus & Left-Click Project Explorer Toolbar Action -->
+   <extension point="org.eclipse.ui.menus">
+      <!-- Left-click toolbar action button in Project Explorer & main toolbar -->
+      <menuContribution locationURI="toolbar:org.eclipse.ui.navigator.ProjectExplorer?after=additions">
+         <command
+               commandId="org.eclipse.cmt.conan.ui.commands.toggleConan"
+               label="Conan"
+               tooltip="Enable or Disable Conan C++ Feature on Selected Project"
+               style="push"/>
+      </menuContribution>
+      <menuContribution locationURI="toolbar:org.eclipse.ui.main.toolbar?after=additions">
+         <toolbar id="org.eclipse.cmt.conan.ui.toolbar" label="Conan C++">
+            <command
+                  commandId="org.eclipse.cmt.conan.ui.commands.toggleConan"
+                  label="Enable Conan"
+                  tooltip="Enable or Disable Conan C++ Feature on Selected Project"
+                  style="push"/>
+            <command
+                  commandId="org.eclipse.cmt.conan.ui.commands.runInstall"
+                  label="Conan Install"
+                  tooltip="Run Conan Install on Selected Project"
+                  style="push"/>
+            <command
+                  commandId="org.eclipse.cmt.conan.ui.commands.runCmakeBuild"
+                  label="CMake + Ninja Build"
+                  tooltip="Run Conan Install + CMake + Ninja Build (Local or SSH Remote)"
+                  style="push"/>
+         </toolbar>
+      </menuContribution>
+
+      <!-- Configure submenu on project -->
+      <menuContribution locationURI="popup:org.eclipse.ui.projectConfigure?after=additions">
+         <command
+               commandId="org.eclipse.cmt.conan.ui.commands.enableConan"
+               label="Enable Conan C++ Support"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <with variable="selection">
+                  <iterate ifEmpty="false" operator="and">
+                     <adapt type="org.eclipse.core.resources.IProject">
+                        <not>
+                           <test property="org.eclipse.core.resources.projectNature"
+                                 value="org.eclipse.cmt.conan.builder.conanNature"/>
+                        </not>
+                     </adapt>
+                  </iterate>
+               </with>
+            </visibleWhen>
+         </command>
+         <command
+               commandId="org.eclipse.cmt.conan.ui.commands.disableConan"
+               label="Disable Conan C++ Support"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <with variable="selection">
+                  <iterate ifEmpty="false" operator="and">
+                     <adapt type="org.eclipse.core.resources.IProject">
+                        <test property="org.eclipse.core.resources.projectNature"
+                              value="org.eclipse.cmt.conan.builder.conanNature"/>
+                     </adapt>
+                  </iterate>
+               </with>
+            </visibleWhen>
+         </command>
+      </menuContribution>
+
+      <!-- Dedicated Conan C++ popup menu on projects -->
+      <menuContribution locationURI="popup:org.eclipse.ui.popup.any?after=additions">
+         <menu id="org.eclipse.cmt.conan.ui.projectMenu" label="Conan C++">
+            <visibleWhen checkEnabled="false">
+               <with variable="selection">
+                  <iterate ifEmpty="false" operator="and">
+                     <adapt type="org.eclipse.core.resources.IProject"/>
+                  </iterate>
+               </with>
+            </visibleWhen>
+            <command commandId="org.eclipse.cmt.conan.ui.commands.toggleConan" label="Enable / Disable Conan Feature"/>
+            <separator name="actions" visible="true"/>
+            <command commandId="org.eclipse.cmt.conan.ui.commands.runInstall" label="Run Conan Install"/>
+            <command commandId="org.eclipse.cmt.conan.ui.commands.runCmakeBuild" label="Build with CMake + Ninja (Local / SSH)"/>
+            <separator name="testing" visible="true"/>
+            <command commandId="org.eclipse.cmt.conan.ui.commands.runTestPackage" label="Run Conan test_package (conan create)"/>
+            <command commandId="org.eclipse.cmt.conan.ui.commands.runConanTest" label="Run Conan test (test_package only)"/>
+            <command commandId="org.eclipse.cmt.conan.ui.commands.runGTest" label="Run GTest / GMock Tests"/>
+            <command commandId="org.eclipse.cmt.conan.ui.commands.runBenchmark" label="Run Google Benchmarks"/>
+            <command commandId="org.eclipse.cmt.conan.ui.commands.scaffoldTestPackage" label="Scaffold test_package/ (GTest + Benchmark)"/>
+            <separator name="updates" visible="true"/>
+            <command commandId="org.eclipse.cmt.conan.ui.commands.checkUpdates" label="Check for Package Updates"/>
+            <command commandId="org.eclipse.cmt.conan.ui.commands.pushPackage" label="Push / Upload Package (Local / Nexus)..."/>
+            <separator name="config" visible="true"/>
+            <command commandId="org.eclipse.cmt.conan.ui.commands.openProperties" label="Conan Configuration..."/>
+         </menu>
+      </menuContribution>
+   </extension>
+
+   <!-- Project Label Decorator -->
+   <extension point="org.eclipse.ui.decorators">
+      <decorator
+            id="org.eclipse.cmt.conan.ui.projectDecorator"
+            label="Conan C++ Project Decorator"
+            lightweight="true"
+            state="true"
+            class="org.eclipse.cmt.conan.ui.ConanProjectDecorator">
+         <enablement>
+            <objectClass name="org.eclipse.core.resources.IProject"/>
+         </enablement>
+      </decorator>
+   </extension>
+
+   <!-- Views -->
+   <extension point="org.eclipse.ui.views">
+      <category
+            id="org.eclipse.cmt.conan.ui.views.category"
+            name="Conan C++"/>
+      <view
+            id="org.eclipse.cmt.conan.ui.views.dependencies"
+            name="Conan Workspace &amp; Dependencies"
+            category="org.eclipse.cmt.conan.ui.views.category"
+            class="org.eclipse.cmt.conan.ui.views.ConanDependenciesView"/>
+      <view
+            id="org.eclipse.cmt.conan.ui.views.updates"
+            name="Conan Package Updates"
+            category="org.eclipse.cmt.conan.ui.views.category"
+            class="org.eclipse.cmt.conan.ui.views.ConanUpdatesView"/>
+      <view
+            id="org.eclipse.cmt.conan.ui.views.snippets"
+            name="Conan Snippets &amp; Templates"
+            category="org.eclipse.cmt.conan.ui.views.category"
+            class="org.eclipse.cmt.conan.ui.views.ConanSnippetsView"/>
+      <view
+            id="org.eclipse.cmt.conan.ui.views.testResults"
+            name="Conan Tests &amp; Benchmarks"
+            category="org.eclipse.cmt.conan.ui.views.category"
+            class="org.eclipse.cmt.conan.ui.views.ConanTestResultsView"/>
+   </extension>
+</plugin>
