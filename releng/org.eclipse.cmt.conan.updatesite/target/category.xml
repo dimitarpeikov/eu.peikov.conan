@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<site>
+   <feature id="org.eclipse.cmt.conan.feature">
+      <category name="org.eclipse.cmt.conan.category"/>
+   </feature>
+   <category-def name="org.eclipse.cmt.conan.category" label="Conan C++ Management Tools">
+      <description>
+         Conan 2.x C++ builder, Python venv manager, registry/profile configuration,
+         package update checker, editors, snippets, and cheat sheets for Eclipse.
+      </description>
+   </category-def>
+</site>
