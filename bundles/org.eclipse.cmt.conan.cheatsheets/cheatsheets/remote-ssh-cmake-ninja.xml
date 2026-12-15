@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cheatsheet title="Local &amp; Remote SSH C++ Builds with CMake, Ninja, GCC/Clang">
+   <intro>
+      <description>
+         Configure your Conan 2.x C++ project to build with CMake, Ninja, and GCC or Clang
+         either locally or on a remote Linux build server over SSH.
+      </description>
+   </intro>
+   <item title="1. Configure Local or Remote SSH Build Target">
+      <description>
+         Open <b>Preferences &gt; Conan C++ &gt; Build Targets &amp; SSH Remotes</b>.
+         Add your SSH build machine (host, port, username, SSH key, remote workspace &amp; remote venv path),
+         or select <b>Local Machine</b>.
+      </description>
+      <action
+            pluginId="org.eclipse.cmt.conan.cheatsheets"
+            class="org.eclipse.cmt.conan.cheatsheets.actions.OpenConanToolAction"
+            param1="preference"
+            param2="org.eclipse.cmt.conan.ui.preferences.targets"/>
+   </item>
+   <item title="2. Probe Remote/Local Toolchain &amp; Provision Conan Venv">
+      <description>
+         In <b>Build Targets &amp; SSH Remotes</b>, click <b>Test &amp; Probe Toolchain</b> to verify
+         Python, venv, Conan 2.x, CMake, Ninja, GCC, and Clang. For SSH targets without Conan installed yet,
+         click <b>Setup Remote Venv + Conan</b> to bootstrap it automatically over SSH.
+      </description>
+   </item>
+   <item title="3. Select CMake Generator (Ninja) &amp; Compiler (GCC / Clang)">
+      <description>
+         Open your project's <b>Properties &gt; Conan C++</b>, choose your Local or SSH Remote target,
+         pick <b>Ninja</b> + <b>gcc</b> or <b>clang</b> + build type, and click <b>Generate Profile</b>
+         to create a matching <b>.conan/profiles/</b> configuration.
+      </description>
+   </item>
+   <item title="4. Build &amp; Inspect Diagnostics">
+      <description>
+         Click <b>CMake + Ninja Build</b> on the toolbar (or right-click project &gt; <b>Conan C++ &gt; Build with CMake + Ninja</b>).
+         For SSH targets, sources are synced automatically with rsync/scp, Conan installs dependencies,
+         CMake + Ninja compiles remotely, and GCC/Clang diagnostics appear as clickable workspace problem markers.
+      </description>
+   </item>
+   <item title="5. Remote Run &amp; Remote GDB Debugging over SSH">
+      <description>
+         Right-click your Conan project and select <b>Run As</b> or <b>Debug As &gt; Conan C++ Application (Local / Remote SSH)</b>.
+         In Debug mode on an SSH target, the launcher fetches the remote debug binary for local symbols,
+         generates <b>set substitute-path</b> source mappings, starts remote <b>gdbserver</b> with an SSH <b>-L</b> tunnel,
+         and connects Eclipse CDT DSF-GDB automatically.
+      </description>
+   </item>
+</cheatsheet>

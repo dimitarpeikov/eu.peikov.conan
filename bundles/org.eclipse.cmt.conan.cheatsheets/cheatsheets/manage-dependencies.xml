@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cheatsheet title="Managing Conan Dependencies &amp; Package Upgrades">
+   <intro>
+      <description>
+         Learn how to author Conan 2.x recipes quickly with snippets and autocomplete, check remote registries
+         for newer package versions, and upgrade dependencies safely.
+      </description>
+   </intro>
+   <item title="1. Open the Conan Snippets &amp; Templates View">
+      <description>
+         Use the <b>Conan Snippets &amp; Templates</b> view to browse reusable Conan 2.x templates
+         for conanfile.py (recommended for packages), conanfile.txt, CMake integrations, and profiles. Double-click any snippet
+         to insert it into the active editor.
+      </description>
+      <action
+            pluginId="org.eclipse.cmt.conan.cheatsheets"
+            class="org.eclipse.cmt.conan.cheatsheets.actions.OpenConanToolAction"
+            param1="view"
+            param2="org.eclipse.cmt.conan.ui.views.snippets"/>
+   </item>
+   <item title="2. Edit Recipes with Autocomplete &amp; Quick Fixes">
+      <description>
+         Open <b>conanfile.py</b> or <b>conanfile.txt</b>. Press <b>Ctrl+Space</b> for Conan 2.x directives,
+         generators, and workspace project dependencies. Press <b>Ctrl+1</b> on warnings to apply automated
+         Conan 2.x migration quick fixes.
+      </description>
+   </item>
+   <item title="3. Check Registries for Package Updates">
+      <description>
+         Open the <b>Conan Package Updates</b> view and click <b>Check for Updates</b> to scan all enabled
+         registries for newer PATCH, MINOR, or MAJOR releases of your project dependencies.
+      </description>
+      <action
+            pluginId="org.eclipse.cmt.conan.cheatsheets"
+            class="org.eclipse.cmt.conan.cheatsheets.actions.OpenConanToolAction"
+            param1="view"
+            param2="org.eclipse.cmt.conan.ui.views.updates"/>
+   </item>
+   <item title="4. Upgrade Selected or All Dependencies">
+      <description>
+         Select one or more outdated packages in the <b>Conan Package Updates</b> view and choose
+         <b>Upgrade Selected</b>, <b>Choose Version...</b>, or <b>Upgrade All</b>. Confirm to automatically
+         run <b>conan install</b> after updating your recipe.
+      </description>
+   </item>
+</cheatsheet>
