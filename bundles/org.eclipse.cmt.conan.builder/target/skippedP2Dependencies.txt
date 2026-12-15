@@ -1,0 +1,12 @@
+p2.eclipse.plugin:com.sun.jna:eclipse-plugin @ /home/mitko/.m2/repository/p2/osgi/bundle/com.sun.jna/5.19.1.v20260612-1000/com.sun.jna-5.19.1.v20260612-1000.jar
+p2.eclipse.plugin:org.eclipse.core.contenttype:eclipse-plugin @ /home/mitko/.m2/repository/p2/osgi/bundle/org.eclipse.core.contenttype/3.9.1000.v20261023-0640/org.eclipse.core.contenttype-3.9.1000.v20261023-0640.jar
+p2.eclipse.plugin:org.eclipse.core.expressions:eclipse-plugin @ /home/mitko/.m2/repository/p2/osgi/bundle/org.eclipse.core.expressions/3.9.800.v20261023-0640/org.eclipse.core.expressions-3.9.800.v20261023-0640.jar
+p2.eclipse.plugin:org.eclipse.core.filesystem:eclipse-plugin @ /home/mitko/.m2/repository/p2/osgi/bundle/org.eclipse.core.filesystem/1.12.0.v20261023-0640/org.eclipse.core.filesystem-1.12.0.v20261023-0640.jar
+p2.eclipse.plugin:org.eclipse.core.jobs:eclipse-plugin @ /home/mitko/.m2/repository/p2/osgi/bundle/org.eclipse.core.jobs/3.15.900.v20260604-0622/org.eclipse.core.jobs-3.15.900.v20260604-0622.jar
+p2.eclipse.plugin:org.eclipse.core.resources:eclipse-plugin @ /home/mitko/.m2/repository/p2/osgi/bundle/org.eclipse.core.resources/3.25.0.v20261105-1843/org.eclipse.core.resources-3.25.0.v20261105-1843.jar
+p2.eclipse.plugin:org.eclipse.core.runtime:eclipse-plugin @ /home/mitko/.m2/repository/p2/osgi/bundle/org.eclipse.core.runtime/3.35.100.v20261023-0640/org.eclipse.core.runtime-3.35.100.v20261023-0640.jar
+p2.eclipse.plugin:org.eclipse.equinox.app:eclipse-plugin @ /home/mitko/.m2/repository/p2/osgi/bundle/org.eclipse.equinox.app/1.7.700.v20261023-0641/org.eclipse.equinox.app-1.7.700.v20261023-0641.jar
+p2.eclipse.plugin:org.eclipse.equinox.common:eclipse-plugin @ /home/mitko/.m2/repository/p2/osgi/bundle/org.eclipse.equinox.common/3.21.100.v20260829-1451/org.eclipse.equinox.common-3.21.100.v20260829-1451.jar
+p2.eclipse.plugin:org.eclipse.equinox.preferences:eclipse-plugin @ /home/mitko/.m2/repository/p2/osgi/bundle/org.eclipse.equinox.preferences/3.12.200.v20261023-0641/org.eclipse.equinox.preferences-3.12.200.v20261023-0641.jar
+p2.eclipse.plugin:org.eclipse.equinox.registry:eclipse-plugin @ /home/mitko/.m2/repository/p2/osgi/bundle/org.eclipse.equinox.registry/3.12.700.v20261023-0641/org.eclipse.equinox.registry-3.12.700.v20261023-0641.jar
+p2.eclipse.plugin:org.eclipse.osgi:eclipse-plugin @ /home/mitko/.m2/repository/p2/osgi/bundle/org.eclipse.osgi/3.25.0.v20261008-2211/org.eclipse.osgi-3.25.0.v20261008-2211.jar
