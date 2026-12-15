@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?eclipse version="3.4"?>
+<plugin>
+   <extension point="org.eclipse.ui.editors">
+      <editor
+            id="org.eclipse.cmt.conan.editors.conanfileTxt"
+            name="Conanfile Text Editor"
+            filenames="conanfile.txt"
+            extensions="conanprofile"
+            default="true"
+            class="org.eclipse.cmt.conan.editors.ConanfileTxtEditor"/>
+      <editor
+            id="org.eclipse.cmt.conan.editors.conanfilePy"
+            name="Conanfile Python Editor"
+            filenames="conanfile.py"
+            default="true"
+            class="org.eclipse.cmt.conan.editors.ConanfilePyEditor"/>
+   </extension>
+
+   <extension
+         id="recipeProblem"
+         name="Conan Recipe Validation Problem"
+         point="org.eclipse.core.resources.markers">
+      <super type="org.eclipse.core.resources.problemmarker"/>
+      <persistent value="true"/>
+   </extension>
+
+   <extension point="org.eclipse.ui.ide.markerResolution">
+      <markerResolutionGenerator
+            markerType="org.eclipse.cmt.conan.editors.recipeProblem"
+            class="org.eclipse.cmt.conan.editors.quickfix.ConanMarkerResolutionGenerator"/>
+   </extension>
+</plugin>

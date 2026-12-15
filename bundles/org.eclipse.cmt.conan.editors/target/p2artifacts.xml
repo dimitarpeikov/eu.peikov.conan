@@ -1,0 +1,16 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<?artifactRepository version='1.1.0'?>
+<artifacts size='1'>
+  <artifact classifier='osgi.bundle' id='org.eclipse.cmt.conan.editors' version='0.1.0.202612150111'>
+    <properties size='8'>
+      <property name='artifact.size' value='37795'/>
+      <property name='download.size' value='37795'/>
+      <property name='download.checksum.sha-512' value='7e07d32a0343a2df289fc376250fa47b13b78f8f3f94defcff0553c5bfffb169e05af3d86c2d70fd15a5ae28d242047aa9ede07588d0c1251df3c7ab90af2ffa'/>
+      <property name='download.checksum.sha-256' value='c28c02d44c5511ec6883bee0d3b284d238a66c04e0d2d942f1b4389f2ec7908d'/>
+      <property name='maven-groupId' value='org.eclipse.cmt.conan'/>
+      <property name='maven-artifactId' value='org.eclipse.cmt.conan.editors'/>
+      <property name='maven-version' value='0.1.0-SNAPSHOT'/>
+      <property name='maven-type' value='eclipse-plugin'/>
+    </properties>
+  </artifact>
+</artifacts>
