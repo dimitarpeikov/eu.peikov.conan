@@ -1,0 +1,34 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<schema targetNamespace="org.eclipse.cmt.conan.core" xmlns="http://www.w3.org/2001/XMLSchema">
+<annotation>
+      <appinfo>
+         <meta.schema plugin="org.eclipse.cmt.conan.core" id="environmentProviders" name="Conan Python Environment Providers"/>
+      </appinfo>
+      <documentation>
+         Allows external plugins to contribute discovered Python / virtual environments capable of running Conan 2.x.
+      </documentation>
+   </annotation>
+   <element name="extension">
+      <complexType>
+         <sequence>
+            <element ref="provider" minOccurs="1" maxOccurs="unbounded"/>
+         </sequence>
+         <attribute name="point" type="string" use="required"/>
+         <attribute name="id" type="string"/>
+         <attribute name="name" type="string"/>
+      </complexType>
+   </element>
+   <element name="provider">
+      <complexType>
+         <attribute name="id" type="string" use="required"/>
+         <attribute name="name" type="string" use="required"/>
+         <attribute name="class" type="string" use="required">
+            <annotation>
+               <appinfo>
+                  <meta.attribute kind="java" basedOn=":org.eclipse.cmt.conan.core.env.IPythonEnvironmentProvider"/>
+               </appinfo>
+            </annotation>
+         </attribute>
+      </complexType>
+   </element>
+</schema>

@@ -1,0 +1,25 @@
+Manifest-Version: 1.0
+Bundle-ManifestVersion: 2
+Bundle-Name: Eclipse CMT Conan C++ Core
+Bundle-SymbolicName: org.eclipse.cmt.conan.core;singleton:=true
+Bundle-Version: 0.1.0.qualifier
+Bundle-Activator: org.eclipse.cmt.conan.core.ConanCorePlugin
+Bundle-Vendor: Eclipse CMT Conan Project
+Require-Bundle: org.eclipse.core.runtime,
+ org.eclipse.core.resources
+Bundle-RequiredExecutionEnvironment: JavaSE-25
+Automatic-Module-Name: org.eclipse.cmt.conan.core
+Bundle-ActivationPolicy: lazy
+Export-Package: org.eclipse.cmt.conan.core,
+ org.eclipse.cmt.conan.core.cli,
+ org.eclipse.cmt.conan.core.env,
+ org.eclipse.cmt.conan.core.extensions,
+ org.eclipse.cmt.conan.core.json,
+ org.eclipse.cmt.conan.core.model,
+ org.eclipse.cmt.conan.core.preferences,
+ org.eclipse.cmt.conan.core.profile,
+ org.eclipse.cmt.conan.core.remote,
+ org.eclipse.cmt.conan.core.target,
+ org.eclipse.cmt.conan.core.testing,
+ org.eclipse.cmt.conan.core.toolchain,
+ org.eclipse.cmt.conan.core.updates

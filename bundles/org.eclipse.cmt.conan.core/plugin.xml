@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?eclipse version="3.4"?>
+<plugin>
+   <extension-point id="environmentProviders" name="Conan Python Environment Providers" schema="schema/environmentProviders.exsd"/>
+   <extension-point id="buildIntegrations" name="Conan Build System Integrations" schema="schema/buildIntegrations.exsd"/>
+   <extension-point id="recipeTemplates" name="Conan Recipe &amp; Snippet Templates" schema="schema/recipeTemplates.exsd"/>
+   <extension-point id="executionBackends" name="Conan Remote/Local Execution Backends" schema="schema/executionBackends.exsd"/>
+</plugin>
