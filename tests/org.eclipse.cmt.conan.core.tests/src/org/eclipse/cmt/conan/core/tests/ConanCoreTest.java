@@ -1,0 +1,615 @@
+package org.eclipse.cmt.conan.core.tests;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+
+import org.eclipse.cmt.conan.builder.ConanNatureHelper;
+import org.eclipse.cmt.conan.core.cli.ConanNewTemplate;
+import org.eclipse.cmt.conan.core.extensions.ConanExtensionRegistry;
+import org.eclipse.cmt.conan.core.json.ConanJson;
+import org.eclipse.cmt.conan.core.model.ConanDependencyNode;
+import org.eclipse.cmt.conan.core.model.ConanRecipeInfo;
+import org.eclipse.cmt.conan.core.model.ConanRecipeParser;
+import org.eclipse.cmt.conan.core.model.ConanRequirement;
+import org.eclipse.cmt.conan.core.model.ConanWorkspaceManager;
+import org.eclipse.cmt.conan.core.preferences.ConanProjectConfig;
+import org.eclipse.cmt.conan.core.remote.ConanPublishService;
+import org.eclipse.cmt.conan.core.remote.ConanRemote;
+import org.eclipse.cmt.conan.core.remote.ConanRemoteManager;
+import org.eclipse.cmt.conan.core.remote.LocalConanRegistryService;
+import org.eclipse.cmt.conan.core.target.BuildTarget;
+import org.eclipse.cmt.conan.core.target.BuildTargetManager;
+import org.eclipse.cmt.conan.core.testing.ConanBenchmarkResult;
+import org.eclipse.cmt.conan.core.testing.ConanTestCaseResult;
+import org.eclipse.cmt.conan.core.testing.ConanTestService;
+import org.eclipse.cmt.conan.core.testing.TestOutputParser;
+import org.eclipse.cmt.conan.core.testing.TestPackageScaffolder;
+import org.eclipse.cmt.conan.core.toolchain.CMakeGeneratorKind;
+import org.eclipse.cmt.conan.core.toolchain.CMakeNinjaBuildService;
+import org.eclipse.cmt.conan.core.toolchain.CompilerDiagnosticParser;
+import org.eclipse.cmt.conan.core.toolchain.CompilerKind;
+import org.eclipse.cmt.conan.core.toolchain.ToolchainConfig;
+import org.eclipse.cmt.conan.core.updates.ConanPackageUpdate;
+import org.eclipse.cmt.conan.core.updates.ConanUpdateService;
+import org.eclipse.cmt.conan.core.updates.SemVer;
+import org.eclipse.cmt.conan.editors.quickfix.ConanRecipeValidator;
+import org.eclipse.cmt.conan.editors.syntax.ConanColorManager;
+import org.eclipse.cmt.conan.launch.gdb.RemoteGdbCommandBuilder;
+import org.eclipse.swt.graphics.RGB;
+import org.junit.jupiter.api.Test;
+
+class ConanCoreTest {
+
+    @Test
+    void parsesConanJsonAndRoundTripsRemotes() {
+        List<ConanRemote> remotes = List.of(
+                new ConanRemote("conancenter", "https://center2.conan.io", true, true),
+                new ConanRemote("internal", "https://artifactory.local/conan", false, false));
+
+        String json = ConanRemoteManager.serializeRemotes(remotes);
+        List<ConanRemote> parsed = ConanRemoteManager.parseRemotesJson(json);
+
+        assertEquals(2, parsed.size());
+        assertEquals("conancenter", parsed.get(0).getName());
+        assertTrue(parsed.get(0).isVerifySsl());
+        assertEquals("internal", parsed.get(1).getName());
+        assertEquals(false, parsed.get(1).isEnabled());
+
+        Map<String, Object> obj = ConanJson.parseObject("{\"a\":1,\"b\":[\"x\",true,null]}");
+        assertEquals(1L, obj.get("a"));
+        assertEquals(3, ConanJson.asArray(obj.get("b")).size());
+    }
+
+    @Test
+    void parsesConanfileTxtAndRewritesVersion() {
+        String txt = """
+                [requires]
+                fmt/10.2.1
+                spdlog/1.13.0
+
+                [tool_requires]
+                cmake/3.28.1
+
+                [generators]
+                CMakeDeps
+                CMakeToolchain
+
+                [layout]
+                cmake_layout
+                """;
+        ConanRecipeInfo info = ConanRecipeParser.parseTxt(txt);
+        assertEquals(3, info.requirements().size());
+        assertEquals("fmt", info.requirements().get(0).name());
+        assertEquals("10.2.1", info.requirements().get(0).version());
+        assertEquals(2, info.requirements().get(0).lineNumber());
+        assertEquals(ConanRequirement.Kind.TOOL_REQUIRES, info.requirements().get(2).kind());
+        assertEquals(List.of("CMakeDeps", "CMakeToolchain"), info.generators());
+        assertEquals("cmake_layout", info.layout());
+
+        String upgraded = ConanUpdateService.rewriteRecipeVersion(txt, info.requirements().get(0), "11.0.2");
+        assertTrue(upgraded.contains("fmt/11.0.2"));
+        assertTrue(upgraded.contains("spdlog/1.13.0"));
+    }
+
+    @Test
+    void parsesConanfilePy() {
+        String py = """
+                from conan import ConanFile
+                from conan.tools.cmake import CMakeDeps, CMakeToolchain, cmake_layout
+
+                class DemoConan(ConanFile):
+                    name = "demo_app"
+                    version = "1.2.0"
+
+                    def layout(self):
+                        cmake_layout(self)
+
+                    def requirements(self):
+                        self.requires("fmt/11.0.2")
+                        self.test_requires("catch2/3.7.1")
+
+                    def generate(self):
+                        CMakeDeps(self).generate()
+                        CMakeToolchain(self).generate()
+                """;
+        ConanRecipeInfo info = ConanRecipeParser.parsePython(py);
+        assertEquals("demo_app", info.packageName());
+        assertEquals("1.2.0", info.packageVersion());
+        assertEquals(2, info.requirements().size());
+        assertEquals("catch2", info.requirements().get(1).name());
+        assertEquals(ConanRequirement.Kind.TEST_REQUIRES, info.requirements().get(1).kind());
+        assertEquals("cmake_layout", info.layout());
+        assertTrue(info.generators().contains("CMakeDeps"));
+        assertTrue(info.generators().contains("CMakeToolchain"));
+    }
+
+    @Test
+    void parsesConan2GraphAndListJson() {
+        String graphJson = """
+                {
+                  "graph": {
+                    "nodes": {
+                      "0": {
+                        "ref": "myapp/0.1.0",
+                        "name": "myapp",
+                        "version": "0.1.0",
+                        "context": "host",
+                        "dependencies": { "1": {} }
+                      },
+                      "1": {
+                        "ref": "spdlog/1.14.1#abc123",
+                        "name": "spdlog",
+                        "version": "1.14.1",
+                        "context": "host",
+                        "binary": "Cache",
+                        "dependencies": { "2": {} }
+                      },
+                      "2": {
+                        "ref": "fmt/11.0.2#def456",
+                        "name": "fmt",
+                        "version": "11.0.2",
+                        "context": "host",
+                        "binary": "Cache",
+                        "dependencies": {}
+                      }
+                    }
+                  }
+                }
+                """;
+        ConanDependencyNode root = ConanWorkspaceManager.parseConan2GraphJson(graphJson, "myapp");
+        assertNotNull(root);
+        assertEquals("myapp", root.getName());
+        assertEquals(1, root.getChildren().size());
+        assertEquals("spdlog", root.getChildren().get(0).getName());
+        assertEquals("fmt", root.getChildren().get(0).getChildren().get(0).getName());
+
+        String listJson = """
+                {
+                  "conancenter": {
+                    "fmt/10.2.1": {},
+                    "fmt/11.0.0": {},
+                    "fmt/11.0.2": {}
+                  }
+                }
+                """;
+        List<String> versions = ConanUpdateService.parseConan2ListVersions(listJson, "fmt");
+        assertEquals(List.of("10.2.1", "11.0.0", "11.0.2"), versions);
+    }
+
+    @Test
+    void comparesSemVerAndValidatesLegacyConanRecipes() {
+        SemVer v1 = SemVer.parse("10.2.1");
+        SemVer v2 = SemVer.parse("11.0.2");
+        SemVer v3 = SemVer.parse("10.3.0");
+        assertNotNull(v1);
+        assertNotNull(v2);
+        assertNotNull(v3);
+        assertEquals(SemVer.ChangeType.MAJOR, v1.classifyUpgradeTo(v2));
+        assertEquals(SemVer.ChangeType.MINOR, v1.classifyUpgradeTo(v3));
+
+        var txtIssues = ConanRecipeValidator.validateTxt("""
+                [requires]
+                invalid_pkg_no_version
+
+                [build_requires]
+                cmake/3.28.0
+
+                [generators]
+                cmake_find_package
+                """);
+        assertEquals(3, txtIssues.size());
+        assertTrue(txtIssues.stream().anyMatch(i -> ConanRecipeValidator.FIX_TOOL_REQUIRES_SECTION.equals(i.fixId())));
+        assertTrue(txtIssues.stream().anyMatch(i -> ConanRecipeValidator.FIX_CMAKE_GENERATORS.equals(i.fixId())));
+        assertTrue(txtIssues.stream().anyMatch(i -> ConanRecipeValidator.FIX_APPEND_VERSION.equals(i.fixId())));
+
+        var pyIssues = ConanRecipeValidator.validatePy("from conans import ConanFile\n");
+        assertEquals(1, pyIssues.size());
+        assertEquals(ConanRecipeValidator.FIX_CONAN2_IMPORT, pyIssues.get(0).fixId());
+    }
+
+    @Test
+    void buildsSshAndRsyncCommandsAndRoundTripsTargets() {
+        BuildTarget ssh = new BuildTarget(
+                "ssh-build01",
+                "Linux Build01",
+                BuildTarget.Kind.SSH_REMOTE,
+                "build01.internal",
+                2222,
+                "ciuser",
+                "/home/user/.ssh/id_ed25519",
+                "~/conan-ws",
+                "~/.cmt-conan/venvs/conan2",
+                "",
+                BuildTarget.SyncStrategy.RSYNC);
+
+        String json = BuildTargetManager.serializeTargets(List.of(BuildTarget.localDefault(), ssh));
+        List<BuildTarget> parsed = BuildTargetManager.parseTargetsJson(json);
+        assertEquals(2, parsed.size());
+        assertTrue(parsed.get(1).isRemoteSsh());
+        assertEquals("ciuser@build01.internal", parsed.get(1).getSshDestination());
+        assertEquals(2222, parsed.get(1).getSshPort());
+        assertEquals("~/conan-ws/myproj", parsed.get(1).resolveRemoteProjectDir("myproj", ""));
+
+        List<String> sshCmd = BuildTargetManager.buildSshCommand(
+                ssh, "~/conan-ws/myproj", List.of("conan", "install", "."), Map.of("CC", "clang"));
+        assertEquals("ssh", sshCmd.get(0));
+        assertTrue(sshCmd.contains("-p"));
+        assertTrue(sshCmd.contains("2222"));
+        assertTrue(sshCmd.contains("ciuser@build01.internal"));
+        String remoteScript = sshCmd.get(sshCmd.size() - 1);
+        assertTrue(remoteScript.contains("bin/activate"));
+        assertTrue(remoteScript.contains("export CC='clang'"));
+        assertTrue(remoteScript.contains("'conan' 'install' '.'"));
+
+        List<String> rsyncCmd = BuildTargetManager.buildRsyncCommand(ssh, Path.of("/tmp/demo"), "~/conan-ws/demo");
+        assertEquals("rsync", rsyncCmd.get(0));
+        assertTrue(rsyncCmd.contains("ciuser@build01.internal:~/conan-ws/demo/"));
+    }
+
+    @Test
+    void generatesNinjaGccClangProfilesAndParsesDiagnostics() {
+        ToolchainConfig clangNinja = new ToolchainConfig(
+                CompilerKind.CLANG, "18", "gnu20", "Debug", CMakeGeneratorKind.NINJA, "", "", true);
+        String profile = clangNinja.generateConan2Profile("Linux", "x86_64");
+        assertTrue(profile.contains("compiler=clang"));
+        assertTrue(profile.contains("tools.cmake.cmaketoolchain:generator=Ninja"));
+        assertTrue(profile.contains("\"cpp\": \"clang++\""));
+
+        List<String> cmakeCmd = CMakeNinjaBuildService.buildLocalConfigureCommand(
+                Path.of("/ws/app"),
+                Path.of("/ws/app/build"),
+                Path.of("/ws/app/build/conan_toolchain.cmake"),
+                clangNinja);
+        assertTrue(cmakeCmd.contains("-G"));
+        assertTrue(cmakeCmd.contains("Ninja"));
+        assertTrue(cmakeCmd.contains("-DCMAKE_CXX_COMPILER=clang++"));
+        assertTrue(cmakeCmd.contains("-DCMAKE_C_COMPILER=clang"));
+
+        String compilerLog = """
+                /home/ci/conan-ws/app/src/main.cpp:17:9: error: use of undeclared identifier 'foo'
+                /home/ci/conan-ws/app/src/util.cpp:42:5: warning: unused variable 'x' [-Wunused-variable]
+                CMake Error at CMakeLists.txt:8 (find_package):
+                  Could not find a package configuration file provided by "fmt"
+                """;
+        var diags = CompilerDiagnosticParser.parse(compilerLog, "/home/ci/conan-ws/app");
+        assertEquals(3, diags.size());
+        assertEquals("src/main.cpp", diags.get(0).filePath());
+        assertEquals(17, diags.get(0).lineNumber());
+        assertEquals(CompilerDiagnosticParser.Severity.ERROR, diags.get(0).severity());
+        assertEquals("src/util.cpp", diags.get(1).filePath());
+        assertEquals(CompilerDiagnosticParser.Severity.WARNING, diags.get(1).severity());
+        assertEquals("CMakeLists.txt", diags.get(2).filePath());
+        assertEquals(8, diags.get(2).lineNumber());
+    }
+
+    @Test
+    void buildsRemoteRunGdbServerTunnelScpAndGdbInit() {
+        BuildTarget ssh = new BuildTarget(
+                "ssh-dev",
+                "Remote Dev",
+                BuildTarget.Kind.SSH_REMOTE,
+                "devbox.local",
+                2222,
+                "alice",
+                "/home/alice/.ssh/id_ed25519",
+                "~/conan-builds",
+                "~/.cmt-conan/venvs/conan2",
+                "",
+                BuildTarget.SyncStrategy.RSYNC);
+
+        List<String> runCmd = RemoteGdbCommandBuilder.buildRemoteRunCommand(
+                ssh, "/home/alice/conan-builds/demo", "build/demo", "--verbose", Map.of("LOG_LEVEL", "debug"));
+        assertEquals("ssh", runCmd.get(0));
+        assertTrue(runCmd.contains("alice@devbox.local"));
+        String runScript = runCmd.get(runCmd.size() - 1);
+        assertTrue(runScript.contains("build/conanrun.sh"));
+        assertTrue(runScript.contains("export LOG_LEVEL='debug'"));
+        assertTrue(runScript.contains("exec './build/demo' --verbose"));
+
+        List<String> gdbServerCmd = RemoteGdbCommandBuilder.buildRemoteGdbServerCommand(
+                ssh, "/home/alice/conan-builds/demo", "gdbserver", 2345, true, 3345, "build/demo", "--port 8080", Map.of());
+        assertTrue(gdbServerCmd.contains("-L"));
+        assertTrue(gdbServerCmd.contains("3345:127.0.0.1:2345"));
+        assertTrue(gdbServerCmd.contains("ExitOnForwardFailure=yes"));
+        String serverScript = gdbServerCmd.get(gdbServerCmd.size() - 1);
+        assertTrue(serverScript.contains("exec 'gdbserver' --once '127.0.0.1:2345' './build/demo' --port 8080"));
+
+        String gdbInit = RemoteGdbCommandBuilder.generateGdbInitContent(
+                "/home/alice/conan-builds/demo",
+                "/home/mitko/workspace/demo",
+                true,
+                List.of("set print pretty on"));
+        assertTrue(gdbInit.contains("set substitute-path /home/alice/conan-builds/demo /home/mitko/workspace/demo"));
+        assertTrue(gdbInit.contains("set print pretty on"));
+
+        List<String> scpCmd = BuildTargetManager.buildScpDownloadCommand(
+                ssh, "/home/alice/conan-builds/demo/build/demo", Path.of("/tmp/demo"));
+        assertEquals("scp", scpCmd.get(0));
+        assertTrue(scpCmd.contains("-P"));
+        assertTrue(scpCmd.contains("2222"));
+        assertTrue(scpCmd.contains("alice@devbox.local:/home/alice/conan-builds/demo/build/demo"));
+    }
+
+    @Test
+    void parsesGTestGMockAndGoogleBenchmarkAndScaffoldsTestPackage() {
+        String gtestOut = """
+                [==========] Running 3 tests from 1 test suite.
+                [ RUN      ] MathSuite.Addition
+                [       OK ] MathSuite.Addition (2 ms)
+                [ RUN      ] MathSuite.MockExpectation
+                src/test_main.cpp:27: Failure
+                Actual function call count doesn't match EXPECT_CALL(mock, compute(21))
+                [  FAILED  ] MathSuite.MockExpectation (5 ms)
+                [ RUN      ] MathSuite.SlowIntegration
+                [  SKIPPED ] MathSuite.SlowIntegration (0 ms)
+                [  FAILED  ] MathSuite.MockExpectation
+                """;
+        List<ConanTestCaseResult> cases = TestOutputParser.parseGTestConsole(gtestOut);
+        assertEquals(3, cases.size());
+        assertEquals(ConanTestCaseResult.Status.PASSED, cases.get(0).status());
+        assertEquals(2L, cases.get(0).durationMs());
+        assertEquals(ConanTestCaseResult.Status.FAILED, cases.get(1).status());
+        assertEquals("src/test_main.cpp", cases.get(1).filePath());
+        assertEquals(27, cases.get(1).lineNumber());
+        assertTrue(cases.get(1).failureMessage().contains("EXPECT_CALL"));
+        assertEquals(ConanTestCaseResult.Status.SKIPPED, cases.get(2).status());
+
+        String benchJson = """
+                {
+                  "benchmarks": [
+                    {
+                      "name": "BM_Demo_VectorPushBack/1024",
+                      "iterations": 500000,
+                      "real_time": 1245.5,
+                      "cpu_time": 1240.0,
+                      "time_unit": "ns",
+                      "items_per_second": 825000000.0
+                    }
+                  ]
+                }
+                """;
+        List<ConanBenchmarkResult> benches = TestOutputParser.parseGoogleBenchmarkAuto(benchJson);
+        assertEquals(1, benches.size());
+        assertEquals("BM_Demo_VectorPushBack/1024", benches.get(0).name());
+        assertEquals(500000L, benches.get(0).iterations());
+        assertEquals("ns", benches.get(0).timeUnit());
+
+        String benchConsole = """
+                --------------------------------------------------------------
+                Benchmark                    Time             CPU   Iterations
+                --------------------------------------------------------------
+                BM_Sort/64                412.5 ns        410.0 ns      1700000
+                """;
+        List<ConanBenchmarkResult> consoleBenches = TestOutputParser.parseGoogleBenchmarkConsole(benchConsole);
+        assertEquals(1, consoleBenches.size());
+        assertEquals("BM_Sort/64", consoleBenches.get(0).name());
+        assertEquals(1700000L, consoleBenches.get(0).iterations());
+
+        String tpRecipe = TestPackageScaffolder.generateTestPackageConanfile("mylib", true, true);
+        assertTrue(tpRecipe.contains("self.requires(self.tested_reference_str)"));
+        assertTrue(tpRecipe.contains("gtest/1.15.0"));
+        assertTrue(tpRecipe.contains("benchmark/1.9.0"));
+        assertTrue(tpRecipe.contains("CMakeToolchain(self, generator=\"Ninja\")"));
+
+        String tpCmake = TestPackageScaffolder.generateTestPackageCMakeLists("mylib", true, true);
+        assertTrue(tpCmake.contains("GTest::gmock"));
+        assertTrue(tpCmake.contains("benchmark::benchmark_main"));
+    }
+
+    @Test
+    void supportsNexusAndLocalRegistryPresetsAuthEnvAndUploadCommands() {
+        ConanRemote nexus = ConanRemote.nexusPreset("nexus-prod", "https://nexus.corp.local/", "conan-hosted", "deployer");
+        assertEquals(ConanRemote.RegistryType.NEXUS, nexus.getRegistryType());
+        assertEquals("https://nexus.corp.local/repository/conan-hosted/", nexus.getUrl());
+        assertTrue(nexus.isAllowPush());
+        assertEquals("deployer", nexus.getUsername());
+
+        ConanRemote localReg = ConanRemote.localConanServerPreset("127.0.0.1", 9300, "demo");
+        assertEquals(ConanRemote.RegistryType.LOCAL_CONAN_SERVER, localReg.getRegistryType());
+        assertEquals("http://127.0.0.1:9300", localReg.getUrl());
+        assertTrue(localReg.isAllowPush());
+
+        String serialized = ConanRemoteManager.serializeRemotes(List.of(ConanRemote.conanCenterDefault(), nexus, localReg));
+        List<ConanRemote> roundTripped = ConanRemoteManager.parseRemotesJson(serialized);
+        assertEquals(3, roundTripped.size());
+        assertEquals(false, roundTripped.get(0).isAllowPush());
+        assertEquals(ConanRemote.RegistryType.NEXUS, roundTripped.get(1).getRegistryType());
+        assertEquals("deployer", roundTripped.get(1).getUsername());
+        assertEquals(ConanRemote.RegistryType.LOCAL_CONAN_SERVER, roundTripped.get(2).getRegistryType());
+
+        Map<String, String> authEnv = ConanPublishService.buildAuthEnvironment("nexus-prod", "deployer", "s3cr3t");
+        assertEquals("deployer", authEnv.get("CONAN_LOGIN_USERNAME_NEXUS_PROD"));
+        assertEquals("s3cr3t", authEnv.get("CONAN_PASSWORD_NEXUS_PROD"));
+
+        String fullRef = ConanPublishService.fullReferenceWithUserChannel("mylib/1.0.0", "myorg/stable");
+        assertEquals("mylib/1.0.0@myorg/stable", fullRef);
+        List<String> uploadArgs = ConanPublishService.buildUploadArgs(fullRef, "nexus-prod", true, true);
+        assertEquals(List.of("upload", "mylib/1.0.0@myorg/stable", "-r=nexus-prod", "--confirm",
+                "--only-recipe", "--force", "-cc", "core:non_interactive=True"), uploadArgs);
+
+        List<String> authArgs = ConanPublishService.buildAuthArgs("nexus-prod");
+        assertTrue(authArgs.contains("--with-user"));
+        assertTrue(authArgs.contains("--force"));
+        assertTrue(authArgs.contains("core:non_interactive=True"));
+
+        ConanProjectConfig cfg = new ConanProjectConfig(
+                true, "", "default", "default", "missing", "build", "", true, false,
+                BuildTarget.LOCAL_ID, "",
+                new ToolchainConfig(CompilerKind.CLANG, "18", "gnu20", "Release", CMakeGeneratorKind.NINJA, "", "", true));
+        List<String> createArgs = ConanPublishService.buildCreateArgs(cfg, "myorg/stable", true);
+        assertTrue(createArgs.contains("--user=myorg"));
+        assertTrue(createArgs.contains("--channel=stable"));
+        assertTrue(createArgs.contains("tools.cmake.cmaketoolchain:generator=Ninja"));
+        assertTrue(createArgs.contains("build_type=Release"));
+        assertTrue(createArgs.contains("--test-folder="));
+
+        String remoteListJson = """
+                {
+                  "nexus-prod": {
+                    "mylib/1.0.0@myorg/stable": {},
+                    "coreutils/2.3.1": {}
+                  }
+                }
+                """;
+        List<String> remoteRefs = ConanPublishService.parseRemotePackageReferences(remoteListJson);
+        assertEquals(List.of("mylib/1.0.0@myorg/stable", "coreutils/2.3.1"), remoteRefs);
+
+        ConanRemote localIndex = new ConanRemote("local-idx", "/opt/conan-recipes", false, true,
+                ConanRemote.RegistryType.LOCAL_RECIPES_INDEX, false, "");
+        List<String> idxAddArgs = ConanRemoteManager.buildRemoteAddArgs(localIndex);
+        assertTrue(idxAddArgs.contains("--type=local-recipes-index"));
+        assertFalse(idxAddArgs.contains("--insecure"));
+
+        List<String> nexusUpdateArgs = ConanRemoteManager.buildRemoteUpdateArgs(nexus);
+        assertTrue(nexusUpdateArgs.contains("--secure"));
+
+        String sshLogLine = "ssh ci@host set -e; export CONAN_LOGIN_USERNAME_NEXUS_PROD='deployer'; "
+                + "export CONAN_PASSWORD_NEXUS_PROD='s3cr3t!'; conan remote auth nexus-prod";
+        String redacted = BuildTargetManager.redactSensitiveCommand(sshLogLine);
+        assertFalse(redacted.contains("s3cr3t!"));
+        assertTrue(redacted.contains("export CONAN_PASSWORD_NEXUS_PROD='***'"));
+        assertTrue(redacted.contains("export CONAN_LOGIN_USERNAME_NEXUS_PROD='deployer'"));
+
+        String conf = LocalConanRegistryService.generateServerConf(
+                "127.0.0.1", 9300, "demo", "demo", Path.of("/tmp/conan-data"));
+        assertTrue(conf.contains("port: 9300"));
+        assertTrue(conf.contains("demo: demo"));
+    }
+
+    @Test
+    void prefersConanfilePyForDefaultProjectScaffoldingAndSnippets() {
+        String defaultPy = ConanNatureHelper.generateDefaultConanfilePy("my-service");
+        ConanRecipeInfo parsed = ConanRecipeParser.parsePython(defaultPy);
+        assertEquals("my-service", parsed.packageName());
+        assertEquals("0.1.0", parsed.packageVersion());
+        assertEquals("cmake_layout", parsed.layout());
+        assertTrue(parsed.generators().contains("CMakeDeps"));
+        assertTrue(parsed.generators().contains("CMakeToolchain"));
+        assertTrue(defaultPy.contains("def package(self):"));
+        assertTrue(defaultPy.contains("exports_sources"));
+
+        var snippets = ConanExtensionRegistry.getBuiltInSnippets();
+        assertFalse(snippets.isEmpty());
+        assertEquals("conanfile.py", snippets.get(0).targetFileType());
+    }
+
+    @Test
+    void buildsConanNewArgsForAllTemplatesAndCustomDefines() {
+        assertEquals(ConanNewTemplate.CMAKE_EXE, ConanNewTemplate.values()[0]);
+        assertTrue(ConanNewTemplate.values().length >= 20);
+        assertEquals("my_app", ConanNewTemplate.sanitizePackageName("My App!"));
+
+        List<String> cmakeLibArgs = ConanNewTemplate.buildConanNewArgs(
+                ConanNewTemplate.CMAKE_LIB,
+                "",
+                "MyLib",
+                "1.2.3",
+                List.of("fmt/11.0.2", "spdlog/1.14.1"),
+                Map.of(),
+                true);
+        assertEquals(List.of(
+                "new", "cmake_lib",
+                "-d", "name=mylib",
+                "-d", "version=1.2.3",
+                "-d", "requires=fmt/11.0.2",
+                "-d", "requires=spdlog/1.14.1",
+                "--force",
+                "-cc", "core:non_interactive=True"), cmakeLibArgs);
+
+        List<String> aliasArgs = ConanNewTemplate.buildConanNewArgs(
+                ConanNewTemplate.ALIAS,
+                "",
+                "myalias",
+                "latest",
+                List.of(),
+                ConanNewTemplate.parseExtraDefines("target=2.0.0"),
+                true);
+        assertTrue(aliasArgs.contains("alias"));
+        assertTrue(aliasArgs.contains("target=2.0.0"));
+
+        List<String> workspaceArgs = ConanNewTemplate.buildConanNewArgs(
+                ConanNewTemplate.WORKSPACE, "", "ws", "0.1.0", List.of("fmt/11.0.2"), Map.of(), true);
+        assertEquals(List.of("new", "workspace", "--force", "-cc", "core:non_interactive=True"), workspaceArgs);
+
+        List<String> mesonArgs = ConanNewTemplate.buildConanNewArgs(
+                ConanNewTemplate.MESON_LIB, "", "meshlib", "0.2.0", List.of(), Map.of(), true);
+        assertTrue(mesonArgs.contains("meson_lib"));
+        assertTrue(mesonArgs.contains("name=meshlib"));
+
+        List<String> customArgs = ConanNewTemplate.buildConanNewArgs(
+                ConanNewTemplate.CUSTOM,
+                "corp_cpp_template",
+                "core_svc",
+                "0.5.0",
+                List.of(),
+                ConanNewTemplate.parseExtraDefines("org=acme, license=MIT"),
+                true);
+        assertTrue(customArgs.contains("corp_cpp_template"));
+        assertTrue(customArgs.contains("org=acme"));
+        assertTrue(customArgs.contains("license=MIT"));
+    }
+
+    @Test
+    void adaptsEditorColorsForDarkThemeAndBuildsConanTestArgs() {
+        assertTrue(ConanColorManager.isDarkRgb(new RGB(30, 30, 30)));
+        assertFalse(ConanColorManager.isDarkRgb(new RGB(255, 255, 255)));
+
+        // Every dark-theme syntax color must be bright (high contrast on dark background)
+        for (ConanColorManager.Role role : ConanColorManager.Role.values()) {
+            RGB darkColor = ConanColorManager.resolveRgb(role, true);
+            assertFalse(ConanColorManager.isDarkRgb(darkColor), "Dark theme color for " + role + " should be bright");
+        }
+
+        ConanProjectConfig cfg = new ConanProjectConfig(
+                true, "", "default", "default", "missing", "build", "", true, false,
+                BuildTarget.LOCAL_ID, "",
+                new ToolchainConfig(CompilerKind.GCC, "13", "gnu20", "Debug", CMakeGeneratorKind.NINJA, "", "", true));
+        List<String> testArgs = ConanTestService.buildConanTestArgs("mylib/0.1.0", cfg);
+        assertEquals("test", testArgs.get(0));
+        assertEquals("test_package", testArgs.get(1));
+        assertEquals("mylib/0.1.0", testArgs.get(2));
+        assertTrue(testArgs.contains("tools.cmake.cmaketoolchain:generator=Ninja"));
+        assertTrue(testArgs.contains("build_type=Debug"));
+    }
+
+    @Test
+    void checksAndRewritesTestPackageSubprojectDependencyUpdates() {
+        String testPkgPy = TestPackageScaffolder.generateTestPackageConanfile("mylib", true, true);
+        ConanRecipeInfo tpInfo = ConanRecipeParser.parsePython(testPkgPy);
+        // self.requires(self.tested_reference_str) is ignored; gtest and benchmark are parsed
+        assertEquals(2, tpInfo.requirements().size());
+        assertEquals("gtest", tpInfo.requirements().get(0).name());
+        assertEquals("benchmark", tpInfo.requirements().get(1).name());
+
+        List<ConanPackageUpdate> updates = ConanUpdateService.evaluateRecipeUpdates(
+                null,
+                null,
+                tpInfo,
+                List.of("conancenter"),
+                (pkg, remote) -> switch (pkg) {
+                    case "gtest" -> List.of("1.15.0", "1.16.0");
+                    case "benchmark" -> List.of("1.9.0", "1.9.4");
+                    default -> List.of();
+                });
+
+        assertEquals(2, updates.size());
+        assertEquals("gtest", updates.get(0).requirement().name());
+        assertEquals("1.16.0", updates.get(0).latestVersion());
+        assertEquals(SemVer.ChangeType.MINOR, updates.get(0).changeType());
+        assertEquals("benchmark", updates.get(1).requirement().name());
+        assertEquals("1.9.4", updates.get(1).latestVersion());
+        assertEquals(SemVer.ChangeType.PATCH, updates.get(1).changeType());
+
+        String upgraded = ConanUpdateService.rewriteRecipeVersion(testPkgPy, updates.get(0).requirement(), "1.16.0");
+        upgraded = ConanUpdateService.rewriteRecipeVersion(upgraded, updates.get(1).requirement(), "1.9.4");
+        assertTrue(upgraded.contains("self.requires(self.tested_reference_str)"));
+        assertTrue(upgraded.contains("gtest/1.16.0"));
+        assertTrue(upgraded.contains("benchmark/1.9.4"));
+    }
+}
