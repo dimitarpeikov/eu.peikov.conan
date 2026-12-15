@@ -1,0 +1,17 @@
+Manifest-Version: 1.0
+Bundle-ManifestVersion: 2
+Bundle-Name: Eclipse CMT Conan Launch & Remote GDB Debugging
+Bundle-SymbolicName: org.eclipse.cmt.conan.launch;singleton:=true
+Bundle-Version: 0.1.0.202612150111
+Bundle-Activator: org.eclipse.cmt.conan.launch.ConanLaunchPlugin
+Bundle-Vendor: Eclipse CMT Conan Project
+Require-Bundle: org.eclipse.core.runtime,org.eclipse.core.resources,org.
+ eclipse.core.expressions,org.eclipse.debug.core,org.eclipse.debug.ui,or
+ g.eclipse.ui,org.eclipse.cmt.conan.core,org.eclipse.cmt.conan.builder,o
+ rg.eclipse.cmt.conan.ui
+Automatic-Module-Name: org.eclipse.cmt.conan.launch
+Bundle-ActivationPolicy: lazy
+Export-Package: org.eclipse.cmt.conan.launch,org.eclipse.cmt.conan.launc
+ h.gdb,org.eclipse.cmt.conan.launch.ui
+Require-Capability: osgi.ee;filter:="(&(osgi.ee=JavaSE)(version=25))"
+
