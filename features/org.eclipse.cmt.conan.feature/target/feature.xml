@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature
+      id="org.eclipse.cmt.conan.feature"
+      label="Conan C++ Management Tools (CMT)"
+      version="0.1.0.202612150111"
+      provider-name="Eclipse CMT Conan Project">
+
+   <description>
+      Complete Conan 2.x C++ integration for Eclipse: Python venv management,
+      incremental builder with CMake/CDT hooks, global &amp; project remote registries
+      and profiles, package update checker &amp; upgrader, workspace dependency tree view,
+      conanfile.py/conanfile.txt editors with highlighting, autocomplete, quick fixes,
+      snippets, and interactive cheat sheets.
+   </description>
+
+   <copyright>
+      Copyright (c) 2026 Eclipse CMT Conan Project contributors.
+   </copyright>
+
+   <license url="https://www.eclipse.org/legal/epl-2.0/">
+      Eclipse Public License - v 2.0 (EPL-2.0)
+   </license>
+
+   <requires>
+      <import plugin="org.eclipse.core.runtime"/>
+      <import plugin="org.eclipse.core.resources"/>
+      <import plugin="org.eclipse.ui"/>
+      <import plugin="org.eclipse.ui.ide"/>
+      <import plugin="org.eclipse.ui.editors"/>
+      <import plugin="org.eclipse.ui.console"/>
+      <import plugin="org.eclipse.ui.cheatsheets"/>
+      <import plugin="org.eclipse.jface.text"/>
+      <import plugin="org.eclipse.debug.core"/>
+      <import plugin="org.eclipse.debug.ui"/>
+   </requires>
+
+   <plugin
+         id="org.eclipse.cmt.conan.core"
+         version="0.1.0.202612150111"/>
+
+   <plugin
+         id="org.eclipse.cmt.conan.builder"
+         version="0.1.0.202612150111"/>
+
+   <plugin
+         id="org.eclipse.cmt.conan.ui"
+         version="0.1.0.202612150111"/>
+
+   <plugin
+         id="org.eclipse.cmt.conan.editors"
+         version="0.1.0.202612150111"/>
+
+   <plugin
+         id="org.eclipse.cmt.conan.cheatsheets"
+         version="0.1.0.202612150111"/>
+
+   <plugin
+         id="org.eclipse.cmt.conan.launch"
+         version="0.1.0.202612150111"/>
+
+</feature>
