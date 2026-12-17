@@ -22,8 +22,10 @@ import org.eclipse.cmt.conan.core.json.ConanJson;
 import org.eclipse.cmt.conan.core.model.ConanDependencyNode;
 import org.eclipse.cmt.conan.core.model.ConanRecipeInfo;
 import org.eclipse.cmt.conan.core.model.ConanRecipeParser;
+import org.eclipse.cmt.conan.core.model.ConanRecipeVersionBumper;
 import org.eclipse.cmt.conan.core.model.ConanRequirement;
 import org.eclipse.cmt.conan.core.model.ConanWorkspaceManager;
+import org.eclipse.cmt.conan.core.preferences.ConanNewProjectDefaults;
 import org.eclipse.cmt.conan.core.preferences.ConanProjectConfig;
 import org.eclipse.cmt.conan.core.remote.ConanPublishService;
 import org.eclipse.cmt.conan.core.remote.ConanRemote;
@@ -39,12 +41,16 @@ import org.eclipse.cmt.conan.core.testing.ConanTestService;
 import org.eclipse.cmt.conan.core.testing.ProjectTestResults;
 import org.eclipse.cmt.conan.core.testing.TestOutputParser;
 import org.eclipse.cmt.conan.core.testing.TestPackageScaffolder;
+import org.eclipse.cmt.conan.core.testing.WorkspaceTestReport;
 import org.eclipse.cmt.conan.core.toolchain.CMakeGeneratorKind;
 import org.eclipse.cmt.conan.core.toolchain.CMakeNinjaBuildService;
 import org.eclipse.cmt.conan.core.toolchain.CompilerDiagnosticParser;
 import org.eclipse.cmt.conan.core.toolchain.CompilerKind;
 import org.eclipse.cmt.conan.core.toolchain.ConanBuildMode;
+import org.eclipse.cmt.conan.core.toolchain.ConanVersionBumpMode;
 import org.eclipse.cmt.conan.core.toolchain.ToolchainConfig;
+import org.eclipse.cmt.conan.core.updates.ConanConflictDetector;
+import org.eclipse.cmt.conan.core.updates.ConanDependencyConflict;
 import org.eclipse.cmt.conan.core.updates.ConanPackageCatalogService;
 import org.eclipse.cmt.conan.core.updates.ConanPackageUpdate;
 import org.eclipse.cmt.conan.core.updates.ConanUpdateService;
@@ -1184,6 +1190,605 @@ class ConanCoreTest {
         } finally {
             deleteRecursively(stateDir);
         }
+    }
+
+    @Test
+    void buildsAllProjectsTestAndBenchmarkReportAndClearsAll() throws Exception {
+        Path stateDir = Files.createTempDirectory("cmt-conan-workspace-report");
+        try {
+            ConanTestResultsStore store = new ConanTestResultsStore(stateDir);
+
+            store.recordRun(new ConanTestRunSummary(
+                    "proj_alpha",
+                    "GTest / GMock (*)",
+                    0,
+                    List.of(
+                            new ConanTestCaseResult("AlphaSuite", "Case1",
+                                    ConanTestCaseResult.Status.PASSED, 5, "", "", 0),
+                            new ConanTestCaseResult("AlphaSuite", "Case2",
+                                    ConanTestCaseResult.Status.PASSED, 3, "", "", 0)),
+                    List.of(),
+                    ""), true, false, 1_700_000_010_000L);
+            store.recordRun(new ConanTestRunSummary(
+                    "proj_alpha",
+                    "Google Benchmark (.)",
+                    0,
+                    List.of(),
+                    List.of(new ConanBenchmarkResult("BM_Alpha", 50000, 10.0, 9.5, "ns", 1_000_000.0, 0.0)),
+                    ""), false, true, 1_700_000_020_000L);
+
+            store.recordRun(new ConanTestRunSummary(
+                    "proj_beta",
+                    "GTest / GMock (*)",
+                    1,
+                    List.of(
+                            new ConanTestCaseResult("BetaSuite", "InitOk",
+                                    ConanTestCaseResult.Status.PASSED, 2, "", "", 0),
+                            new ConanTestCaseResult("BetaSuite", "CheckBounds",
+                                    ConanTestCaseResult.Status.FAILED, 4, "Expected 42", "beta_test.cpp", 19),
+                            new ConanTestCaseResult("BetaSuite", "OptionalHardware",
+                                    ConanTestCaseResult.Status.SKIPPED, 0, "", "", 0)),
+                    List.of(),
+                    ""), true, false, 1_700_000_030_000L);
+
+            WorkspaceTestReport report = WorkspaceTestReport.build(
+                    List.of("proj_alpha", "proj_beta", "proj_gamma"),
+                    store.getAllResults());
+
+            assertEquals(3, report.totalProjects());
+            assertEquals(2, report.projectsWithResults());
+            assertEquals(1, report.projectsPassing());
+            assertEquals(1, report.projectsFailing());
+            assertEquals(1, report.projectsNotRun());
+            assertEquals(WorkspaceTestReport.OverallStatus.FAIL, report.overallStatus());
+
+            assertEquals(5L, report.totalTests());
+            assertEquals(3L, report.passedTests());
+            assertEquals(1L, report.failedTests());
+            assertEquals(1L, report.skippedTests());
+            assertEquals(1, report.totalBenchmarks());
+            assertEquals(5, report.allTestCases().size());
+            assertEquals(1, report.allBenchmarks().size());
+
+            assertEquals(WorkspaceTestReport.OverallStatus.PASS, report.projects().get(0).overallStatus());
+            assertEquals(WorkspaceTestReport.OverallStatus.FAIL, report.projects().get(1).overallStatus());
+            assertEquals(WorkspaceTestReport.OverallStatus.NOT_RUN, report.projects().get(2).overallStatus());
+
+            String summary = report.formatSummaryLine();
+            assertTrue(summary.contains("2/3 run"));
+            assertTrue(summary.contains("1 pass, 1 fail"));
+            assertTrue(summary.contains("Tests: [FAIL] 5 total (3 passed, 1 failed, 1 skipped)"));
+            assertTrue(summary.contains("Benchmarks: [PASS] 1"));
+
+            String md = report.formatMarkdownReport();
+            assertTrue(md.contains("| proj_alpha | PASS |"));
+            assertTrue(md.contains("| proj_beta | FAIL |"));
+            assertTrue(md.contains("| proj_gamma | NOT RUN |"));
+            assertTrue(md.contains("## Failed Tests (1)"));
+            assertTrue(md.contains("BetaSuite.CheckBounds"));
+
+            store.clearAllResults();
+            ConanTestResultsStore reloaded = new ConanTestResultsStore(stateDir);
+            assertTrue(reloaded.getAllResults().isEmpty());
+            assertEquals("", reloaded.getLastActiveProject());
+        } finally {
+            deleteRecursively(stateDir);
+        }
+    }
+
+    @Test
+    void incrementsConanfilePyPatchVersionAndPreventsSelfTriggeredAutoBuildLoop() throws Exception {
+        // Mode parsing & trigger flags
+        assertFalse(ConanVersionBumpMode.OFF.shouldBumpOnBuild());
+        assertFalse(ConanVersionBumpMode.OFF.shouldBumpOnConanCreate());
+        assertTrue(ConanVersionBumpMode.ON_BUILD.shouldBumpOnBuild());
+        assertFalse(ConanVersionBumpMode.ON_BUILD.shouldBumpOnConanCreate());
+        assertFalse(ConanVersionBumpMode.ON_CONAN_CREATE.shouldBumpOnBuild());
+        assertTrue(ConanVersionBumpMode.ON_CONAN_CREATE.shouldBumpOnConanCreate());
+        assertTrue(ConanVersionBumpMode.ON_BUILD_AND_CREATE.shouldBumpOnBuild());
+        assertTrue(ConanVersionBumpMode.ON_BUILD_AND_CREATE.shouldBumpOnConanCreate());
+        assertEquals(ConanVersionBumpMode.ON_CONAN_CREATE,
+                ConanVersionBumpMode.fromString(ConanVersionBumpMode.ON_CONAN_CREATE.getDisplayName()));
+        assertEquals(ConanVersionBumpMode.ON_BUILD, ConanVersionBumpMode.fromString("on_build"));
+        assertEquals(ConanVersionBumpMode.OFF, ConanVersionBumpMode.fromString("unknown"));
+
+        // Version string patch increments
+        assertEquals("0.1.1", ConanRecipeVersionBumper.incrementPatchVersion("0.1.0").orElseThrow());
+        assertEquals("1.2.10", ConanRecipeVersionBumper.incrementPatchVersion("1.2.9").orElseThrow());
+        assertEquals("1.2.1", ConanRecipeVersionBumper.incrementPatchVersion("1.2").orElseThrow());
+        assertEquals("2.0.1-rc.1", ConanRecipeVersionBumper.incrementPatchVersion("2.0.0-rc.1").orElseThrow());
+        assertEquals("3.4.6+build", ConanRecipeVersionBumper.incrementPatchVersion("3.4.5+build").orElseThrow());
+        assertTrue(ConanRecipeVersionBumper.incrementPatchVersion("cci.20240101").isEmpty());
+        assertTrue(ConanRecipeVersionBumper.incrementPatchVersion("[>=1.0 <2.0]").isEmpty());
+
+        // Preserves comments, quote style, and CRLF line endings; ignores commented version line
+        String py = "from conan import ConanFile\r\n"
+                + "class DemoConan(ConanFile):\r\n"
+                + "    # version = '9.9.9'\r\n"
+                + "    name = 'demo'\r\n"
+                + "    version = '0.1.0'  # keep comment\r\n";
+        var bumped = ConanRecipeVersionBumper.bumpConanfilePyContent(py).orElseThrow();
+        assertEquals("0.1.0", bumped.previousVersion());
+        assertEquals("0.1.1", bumped.newVersion());
+        assertTrue(bumped.updatedContent().contains("# version = '9.9.9'\r\n"));
+        assertTrue(bumped.updatedContent().contains("    version = '0.1.1'  # keep comment\r\n"));
+
+        // Fallback to self.version = "..." in set_version()
+        String selfVerPy = """
+                from conan import ConanFile
+                class DynamicDemo(ConanFile):
+                    name = "dyn"
+                    def set_version(self):
+                        self.version = "1.4.2"
+                """;
+        var selfBumped = ConanRecipeVersionBumper.bumpConanfilePyContent(selfVerPy).orElseThrow();
+        assertEquals("1.4.3", selfBumped.newVersion());
+        assertTrue(selfBumped.updatedContent().contains("self.version = \"1.4.3\""));
+
+        // Package ref update for upload after conan create bump
+        assertEquals("demo/0.1.1", ConanRecipeVersionBumper.updatePackageReferenceVersion("demo/0.1.0", bumped));
+        assertEquals("demo/0.1.1@team/dev",
+                ConanRecipeVersionBumper.updatePackageReferenceVersion("demo/0.1.0@team/dev", bumped));
+        assertEquals("demo/2.0.0", ConanRecipeVersionBumper.updatePackageReferenceVersion("demo/2.0.0", bumped));
+
+        // File bump + auto-build loop prevention marker
+        Path tempDir = Files.createTempDirectory("cmt-conan-version-bump");
+        try {
+            Path recipe = tempDir.resolve("conanfile.py");
+            Files.writeString(recipe, "from conan import ConanFile\nclass X(ConanFile):\n    version = \"0.1.0\"\n");
+            var fileBump = ConanRecipeVersionBumper.bumpFilePatchVersion(recipe).orElseThrow();
+            assertEquals("0.1.1", fileBump.newVersion());
+            assertTrue(Files.readString(recipe).contains("version = \"0.1.1\""));
+
+            // First check consumes the auto-bump marker (prevents self-triggered AUTO_BUILD loop)
+            assertTrue(ConanRecipeVersionBumper.consumeIfMatchesLastAutoBump(recipe));
+            assertFalse(ConanRecipeVersionBumper.consumeIfMatchesLastAutoBump(recipe));
+
+            // Manual edit after an auto-bump must NOT be suppressed
+            var secondBump = ConanRecipeVersionBumper.bumpFilePatchVersion(recipe).orElseThrow();
+            assertEquals("0.1.2", secondBump.newVersion());
+            Files.writeString(recipe, Files.readString(recipe) + "    # user edit\n");
+            assertFalse(ConanRecipeVersionBumper.consumeIfMatchesLastAutoBump(recipe));
+        } finally {
+            deleteRecursively(tempDir);
+        }
+    }
+
+    @Test
+    void resolvesOwnPackageRecipeFromCachePathAndConanHomeWithoutConsumerConfusion() throws Exception {
+        Path tempConanHome = Files.createTempDirectory("cmt-conan-recipe-resolve");
+        try {
+            // Simulate Conan 2 cache: ar_classic_driver_if/0.1.0 (which requires gtest/1.18.0) and gtest/1.18.0
+            Path driverExport = Files.createDirectories(tempConanHome.resolve("p/ar_cl111/e"));
+            Path driverRecipe = driverExport.resolve("conanfile.py");
+            Files.writeString(driverRecipe, """
+                    from conan import ConanFile
+                    class ArClassicDriverIfConan(ConanFile):
+                        name = "ar_classic_driver_if"
+                        version = "0.1.0"
+                        def build_requirements(self):
+                            self.test_requires("gtest/1.18.0")
+                    """);
+
+            Path gtestExport = Files.createDirectories(tempConanHome.resolve("p/gtest222/e"));
+            Path gtestRecipe = gtestExport.resolve("conanfile.py");
+            Files.writeString(gtestRecipe, """
+                    from conan import ConanFile
+                    class GTestConan(ConanFile):
+                        name = "gtest"
+                        version = "1.18.0"
+                    """);
+
+            Path txtExport = Files.createDirectories(tempConanHome.resolve("p/txtonly/e"));
+            Path txtRecipe = txtExport.resolve("conanfile.txt");
+            Files.writeString(txtRecipe, "[requires]\nfmt/11.0.2\n");
+
+            // extractRecipePathFromCacheOutput handles export directories (py/txt) and direct file paths
+            assertEquals(driverRecipe, ConanPackageCatalogService.extractRecipePathFromCacheOutput(
+                    "\n" + driverExport.toString() + "\n").orElseThrow());
+            assertEquals(gtestRecipe, ConanPackageCatalogService.extractRecipePathFromCacheOutput(
+                    gtestRecipe.toString()).orElseThrow());
+            assertEquals(txtRecipe, ConanPackageCatalogService.extractRecipePathFromCacheOutput(
+                    txtExport.toString()).orElseThrow());
+            assertTrue(ConanPackageCatalogService.extractRecipePathFromCacheOutput("not/a/real/path").isEmpty());
+
+            // findCachedRecipeInConanHome returns the exact requested package+version, never a consumer
+            assertEquals(driverRecipe, ConanPackageCatalogService.findCachedRecipeInConanHome(
+                    tempConanHome, "ar_classic_driver_if", "0.1.0").orElseThrow());
+            assertEquals(gtestRecipe, ConanPackageCatalogService.findCachedRecipeInConanHome(
+                    tempConanHome, "gtest", "1.18.0").orElseThrow());
+            assertTrue(ConanPackageCatalogService.findCachedRecipeInConanHome(
+                    tempConanHome, "gtest", "1.15.0").isEmpty());
+        } finally {
+            deleteRecursively(tempConanHome);
+        }
+    }
+
+    @Test
+    void deduplicatesRemoteVersionQueriesAcrossMultipleProjectsDuringUpdateCheck() {
+        ConanRecipeInfo proj1 = ConanRecipeParser.parseTxt("[requires]\nfmt/11.0.2\ngtest/1.15.0\nbenchmark/1.9.0\n");
+        ConanRecipeInfo proj2 = ConanRecipeParser.parseTxt("[requires]\nfmt/11.0.2\nar_classic_canif_config/0.1.0\ngtest/1.15.0\nbenchmark/1.9.0\n");
+        ConanRecipeInfo proj3 = ConanRecipeParser.parseTxt("[requires]\nfmt/11.0.2\ngtest/1.15.0\nbenchmark/1.9.0\n");
+
+        Map<String, Integer> callCounts = new java.util.LinkedHashMap<>();
+        var cachedLookup = ConanUpdateService.memoizeVersionLookup((pkg, remote) -> {
+            callCounts.merge(pkg + "@" + remote, 1, Integer::sum);
+            if ("conancenter".equals(remote)) {
+                return switch (pkg) {
+                    case "fmt" -> List.of("11.0.2", "12.2.1");
+                    case "gtest" -> List.of("1.15.0", "1.18.0");
+                    case "benchmark" -> List.of("1.9.0", "1.10.0");
+                    default -> List.of();
+                };
+            }
+            return List.of();
+        });
+
+        List<String> remotes = List.of("conancenter", "local-conan");
+        List<ConanPackageUpdate> allUpdates = new java.util.ArrayList<>();
+        allUpdates.addAll(ConanUpdateService.evaluateRecipeUpdates(null, null, proj1, remotes, cachedLookup));
+        allUpdates.addAll(ConanUpdateService.evaluateRecipeUpdates(null, null, proj2, remotes, cachedLookup));
+        allUpdates.addAll(ConanUpdateService.evaluateRecipeUpdates(null, null, proj3, remotes, cachedLookup));
+
+        // 3 projects * 3 updatable packages = 9 updates reported, but only 4 packages * 2 remotes = 8 unique queries!
+        assertEquals(9, allUpdates.size());
+        assertEquals(8, callCounts.size());
+        for (Map.Entry<String, Integer> entry : callCounts.entrySet()) {
+            assertEquals(1, entry.getValue(), "Expected exactly 1 remote query for " + entry.getKey());
+        }
+
+        // Reusing an already-collected CatalogSnapshot makes ZERO remote calls (even for empty remotes)
+        var collectedSnap = new ConanPackageCatalogService.CatalogSnapshot(
+                1_700_000_000_000L,
+                Map.of(
+                        "conancenter", Map.of(
+                                "fmt", List.of("12.2.1", "11.0.2"),
+                                "gtest", List.of("1.18.0", "1.15.0"),
+                                "benchmark", List.of("1.10.0", "1.9.0")),
+                        "local-conan", Map.of()));
+        Map<String, List<String>> persistentCache = new java.util.HashMap<>();
+        int[] remoteHits = { 0 };
+        var fromCatalogLookup = ConanUpdateService.buildCachedVersionLookup(
+                collectedSnap, persistentCache, false,
+                (_, _) -> {
+                    remoteHits[0]++;
+                    return List.of();
+                });
+        List<ConanPackageUpdate> cachedUpdates = ConanUpdateService.evaluateRecipeUpdates(
+                null, null, proj1, remotes, fromCatalogLookup);
+        assertEquals(3, cachedUpdates.size());
+        assertEquals(0, remoteHits[0], "Collected catalog snapshot must satisfy update check with 0 remote calls");
+
+        // Without catalog snapshot, first check queries once per (pkg, remote); second check makes 0 remote calls
+        int[] coldHits = { 0 };
+        var firstRunLookup = ConanUpdateService.buildCachedVersionLookup(
+                ConanPackageCatalogService.CatalogSnapshot.empty(), persistentCache, false,
+                (pkg, remote) -> {
+                    coldHits[0]++;
+                    return "conancenter".equals(remote) && "fmt".equals(pkg) ? List.of("11.0.2", "12.2.1") : List.of();
+                });
+        assertEquals(1, ConanUpdateService.evaluateRecipeUpdates(null, null, proj1, remotes, firstRunLookup).size());
+        assertEquals(6, coldHits[0]);
+
+        var secondRunLookup = ConanUpdateService.buildCachedVersionLookup(
+                ConanPackageCatalogService.CatalogSnapshot.empty(), persistentCache, false,
+                (_, _) -> {
+                    coldHits[0]++;
+                    return List.of();
+                });
+        assertEquals(1, ConanUpdateService.evaluateRecipeUpdates(null, null, proj1, remotes, secondRunLookup).size());
+        assertEquals(6, coldHits[0], "Second check must reuse cached results without re-querying remotes");
+
+        // Forced refresh re-queries each unique (pkg, remote) once and refreshes the cache
+        int[] forceHits = { 0 };
+        var forcedLookup = ConanUpdateService.buildCachedVersionLookup(
+                collectedSnap, persistentCache, true,
+                (pkg, remote) -> {
+                    forceHits[0]++;
+                    return "conancenter".equals(remote) && "fmt".equals(pkg) ? List.of("11.0.2", "12.3.0") : List.of();
+                });
+        List<ConanPackageUpdate> forcedUpdates = ConanUpdateService.evaluateRecipeUpdates(
+                null, null, proj1, remotes, forcedLookup);
+        assertEquals(1, forcedUpdates.size());
+        assertEquals("12.3.0", forcedUpdates.get(0).latestVersion());
+        assertEquals(6, forceHits[0]);
+
+        // When fmt/12.2.1 is already installed in Local Cache, fmt/[<13.0>=12.2] reports UP_TO_DATE (no spurious patch update)
+        ConanRecipeInfo rangeRecipe = ConanRecipeParser.parseTxt("[requires]\nfmt/[<13.0>=12.2]\n");
+        List<ConanPackageUpdate> withInstalled1221 = ConanUpdateService.evaluateRecipeUpdates(
+                null, null, rangeRecipe, List.of("conancenter"),
+                (_, _) -> List.of("12.2.0", "12.2.1"),
+                req -> ConanPackageCatalogService.resolveInstalledVersionForRequirement(req, List.of("11.0.2", "12.2.1")));
+        assertTrue(withInstalled1221.isEmpty(), "fmt/[<13.0>=12.2] with 12.2.1 installed locally must be up to date");
+
+        // When a newer in-range patch (12.2.2) appears on remote while 12.2.1 is installed, it DOES report NEW_IN_RANGE
+        List<ConanPackageUpdate> withNewer1222 = ConanUpdateService.evaluateRecipeUpdates(
+                null, null, rangeRecipe, List.of("conancenter"),
+                (_, _) -> List.of("12.2.0", "12.2.1", "12.2.2"),
+                req -> ConanPackageCatalogService.resolveInstalledVersionForRequirement(req, List.of("12.2.1")));
+        assertEquals(1, withNewer1222.size());
+        assertEquals("12.2.2", withNewer1222.get(0).latestInRangeVersion());
+        assertEquals(ConanVersionRange.UpdateIndication.NEW_IN_RANGE, withNewer1222.get(0).indication());
+    }
+
+    @Test
+    void serializesAndAppliesNewProjectDefaultKeyValuePropertiesToTemplates() throws Exception {
+        Map<String, String> configured = new java.util.LinkedHashMap<>();
+        configured.put("license", "MIT");
+        configured.put("author", "Dimitar Peikov <dimitar.peikov@gmail.com>");
+        configured.put("version", "0.1.0");
+        configured.put("url", "https://github.com/dpeikov/${name}");
+        configured.put("topics", "autosar, can, cpp");
+        configured.put("homepage", "https://example.org/${projectName}");
+        configured.put("custom_meta", "value_1");
+        configured.put("description", ""); // blank should NOT overwrite existing placeholder
+
+        String json = ConanNewProjectDefaults.serialize(configured);
+        Map<String, String> roundTripped = ConanNewProjectDefaults.deserialize(json);
+        assertEquals(configured, roundTripped);
+
+        Map<String, String> effective = ConanNewProjectDefaults.resolveEffectiveProperties(
+                roundTripped, Map.of("custom_meta", "override_2"), "ar_classic_canif", "AR-Classic-CanIf", "0.2.0");
+        assertEquals("0.2.0", effective.get("version"));
+        assertEquals("MIT", effective.get("license"));
+        assertEquals("Dimitar Peikov <dimitar.peikov@gmail.com>", effective.get("author"));
+        assertEquals("https://github.com/dpeikov/ar_classic_canif", effective.get("url"));
+        assertEquals("https://example.org/AR-Classic-CanIf", effective.get("homepage"));
+        assertEquals("override_2", effective.get("custom_meta"));
+        assertFalse(effective.containsKey("description"));
+
+        String conanNewGenerated = """
+                from conan import ConanFile
+                from conan.tools.cmake import CMake
+
+
+                class ar_classic_canifRecipe(ConanFile):
+                    name = "ar_classic_canif"
+                    version = "0.1.0"
+                    package_type = "library"
+
+                    # Optional metadata
+                    license = "<Put the package license here>"
+                    author = "<Put your name here> <And your email here>"
+                    url = "<Package recipe repository url here, for issues about the package>"
+                    description = "<Description of ar_classic_canif package here>"
+                    topics = ("<Put some tag here>", "<here>", "<and here>")
+
+                    def source(self):
+                        url = "https://internal.example/keep-method-local"
+                """;
+
+        String applied = ConanNewProjectDefaults.applyToConanfilePy(
+                conanNewGenerated, effective, "ar_classic_canif", "AR-Classic-CanIf", java.util.Set.of("name"));
+        assertTrue(applied.contains("    version = \"0.2.0\""));
+        assertTrue(applied.contains("    license = \"MIT\""));
+        assertTrue(applied.contains("    author = \"Dimitar Peikov <dimitar.peikov@gmail.com>\""));
+        assertTrue(applied.contains("    url = \"https://github.com/dpeikov/ar_classic_canif\""));
+        assertTrue(applied.contains("    topics = (\"autosar\", \"can\", \"cpp\")"));
+        assertTrue(applied.contains("    homepage = \"https://example.org/AR-Classic-CanIf\""));
+        assertTrue(applied.contains("    custom_meta = \"override_2\""));
+        assertTrue(applied.contains("    description = \"<Description of ar_classic_canif package here>\""));
+        assertTrue(applied.contains("        url = \"https://internal.example/keep-method-local\""));
+
+        // Explicit ${key} and {{ key }} template placeholders + disk apply
+        Path tempProj = Files.createTempDirectory("cmt-conan-new-defaults");
+        try {
+            Files.writeString(tempProj.resolve("conanfile.py"), """
+                    from conan import ConanFile
+                    class Demo(ConanFile):
+                        name = "demo"
+                        # Author: {{ author }} (${license})
+                        version = "0.1.0"
+                    """);
+            int count = ConanNewProjectDefaults.applyToProject(
+                    tempProj, effective, "demo", "Demo", java.util.Set.of("name"));
+            assertEquals(1, count);
+            String diskContent = Files.readString(tempProj.resolve("conanfile.py"));
+            assertTrue(diskContent.contains("# Author: Dimitar Peikov <dimitar.peikov@gmail.com> (MIT)"));
+            assertTrue(diskContent.contains("    license = \"MIT\""));
+            assertTrue(diskContent.contains("    author = \"Dimitar Peikov <dimitar.peikov@gmail.com>\""));
+        } finally {
+            deleteRecursively(tempProj);
+        }
+    }
+
+    @Test
+    void detectsTransitiveVersionConflictsAndStaleLocalCacheConflicts() throws Exception {
+        ConanRecipeInfo canifInfo = ConanRecipeParser.parsePython("""
+                from conan import ConanFile
+                class ArClassicCanif(ConanFile):
+                    name = "ar_classic_canif"
+                    version = "0.1.0"
+                    def requirements(self):
+                        self.requires("fmt/[<13.0>=12.2]")
+                        self.requires("ar_classic_canif_config/[<1.0>=0.1]")
+                """);
+        ConanRecipeInfo configOldFmt = ConanRecipeParser.parsePython("""
+                from conan import ConanFile
+                class ArClassicCanifConfig(ConanFile):
+                    name = "ar_classic_canif_config"
+                    version = "0.1.0"
+                    def requirements(self):
+                        self.requires("fmt/11.0.2")
+                """);
+
+        List<ConanConflictDetector.RecipeNode> nodes = List.of(
+                new ConanConflictDetector.RecipeNode(null, null, "ar_classic_canif", "0.1.0", canifInfo, false),
+                new ConanConflictDetector.RecipeNode(null, null, "ar_classic_canif_config", "0.1.0", configOldFmt, false));
+
+        // 1. Detects fmt incompatibility both WITH known registry versions and offline (empty versions)
+        List<ConanDependencyConflict> withCatalog = ConanConflictDetector.detectConflicts(
+                nodes,
+                pkg -> "fmt".equals(pkg) ? List.of("11.0.2", "12.2.1") : List.of(),
+                null);
+        assertEquals(1, withCatalog.size());
+        ConanDependencyConflict c = withCatalog.get(0);
+        assertEquals("ar_classic_canif", c.rootProjectName());
+        assertEquals("fmt", c.packageName());
+        assertEquals(ConanDependencyConflict.Kind.VERSION_CONFLICT, c.kind());
+        assertEquals("[<13.0>=12.2]", c.suggestedVersionSpec());
+        assertEquals(2, c.constraints().size());
+
+        List<ConanDependencyConflict> offline = ConanConflictDetector.detectConflicts(nodes, _ -> List.of(), null);
+        assertEquals(1, offline.size());
+        assertEquals(ConanDependencyConflict.Kind.VERSION_CONFLICT, offline.get(0).kind());
+
+        // 2. Compatible workspace recipes produce ZERO conflicts when cache is absent
+        ConanRecipeInfo configAlignedFmt = ConanRecipeParser.parsePython("""
+                from conan import ConanFile
+                class ArClassicCanifConfig(ConanFile):
+                    name = "ar_classic_canif_config"
+                    version = "0.1.0"
+                    def requirements(self):
+                        self.requires("fmt/[<13.0>=12.2]")
+                """);
+        List<ConanConflictDetector.RecipeNode> alignedNodes = List.of(
+                new ConanConflictDetector.RecipeNode(null, null, "ar_classic_canif", "0.1.0", canifInfo, false),
+                new ConanConflictDetector.RecipeNode(null, null, "ar_classic_canif_config", "0.1.0", configAlignedFmt, false));
+        assertTrue(ConanConflictDetector.detectConflicts(
+                alignedNodes,
+                pkg -> "fmt".equals(pkg) ? List.of("11.0.2", "12.2.1") : List.of(),
+                null).isEmpty());
+
+        // 3. Aligned workspace recipes + stale cached ar_classic_canif_config/0.1.0 still pinning fmt/11.0.2 -> CACHE_STALE_CONFLICT
+        Path tempConanHome = Files.createTempDirectory("cmt-conan-stale-cache-conflict");
+        try {
+            Path cachedExport = Files.createDirectories(tempConanHome.resolve("p/ar_cfg123/e"));
+            Files.writeString(cachedExport.resolve("conanfile.py"), """
+                    from conan import ConanFile
+                    class ArClassicCanifConfig(ConanFile):
+                        name = "ar_classic_canif_config"
+                        version = "0.1.0"
+                        def requirements(self):
+                            self.requires("fmt/11.0.2")
+                    """);
+            List<ConanDependencyConflict> staleConflicts = ConanConflictDetector.detectConflicts(
+                    alignedNodes,
+                    pkg -> "fmt".equals(pkg) ? List.of("11.0.2", "12.2.1") : List.of(),
+                    tempConanHome);
+            assertEquals(1, staleConflicts.size());
+            assertEquals(ConanDependencyConflict.Kind.CACHE_STALE_CONFLICT, staleConflicts.get(0).kind());
+            assertEquals("fmt", staleConflicts.get(0).packageName());
+            assertTrue(staleConflicts.get(0).summary().contains("conan create"));
+
+            // 4. Once newer cached version (0.1.2) matching [<1.0>=0.1] exists with aligned fmt/[<13.0>=12.2],
+            // old cached 0.1.0 / 0.1.1 (even alphabetically earlier dirs) MUST NOT cause a false conflict
+            Path olderDir = Files.createDirectories(tempConanHome.resolve("p/ar_000_old/e"));
+            Files.writeString(olderDir.resolve("conanfile.py"), """
+                    from conan import ConanFile
+                    class ArClassicCanifConfig(ConanFile):
+                        name = "ar_classic_canif_config"
+                        version = "0.1.1"
+                        def requirements(self):
+                            self.requires("fmt/11.0.2")
+                    """);
+            Path latestDir = Files.createDirectories(tempConanHome.resolve("p/ar_zzz_new/e"));
+            Files.writeString(latestDir.resolve("conanfile.py"), """
+                    from conan import ConanFile
+                    class ArClassicCanifConfig(ConanFile):
+                        name = "ar_classic_canif_config"
+                        version = "0.1.2"
+                        def requirements(self):
+                            self.requires("fmt/[<13.0>=12.2]")
+                    """);
+            assertTrue(ConanConflictDetector.detectConflicts(
+                    alignedNodes,
+                    pkg -> "fmt".equals(pkg) ? List.of("11.0.2", "12.2.1") : List.of("0.1.0", "0.1.1"),
+                    tempConanHome).isEmpty(),
+                    "Highest matching cached SemVer (0.1.2) must be resolved instead of older 0.1.0/0.1.1");
+        } finally {
+            deleteRecursively(tempConanHome);
+        }
+    }
+
+    @Test
+    void simulatesMultiLayerUpgradeImpactAndOrdersBottomUpTopologicalBuild() {
+        // 4-layer composition: ecu_app -> ar_com -> ar_canif -> ar_canif_cfg (all initially using fmt/11.0.2)
+        ConanRecipeInfo cfgInfo = ConanRecipeParser.parsePython("""
+                from conan import ConanFile
+                class ArCanifCfg(ConanFile):
+                    name = "ar_canif_cfg"
+                    version = "0.1.0"
+                    def requirements(self):
+                        self.requires("fmt/11.0.2")
+                """);
+        ConanRecipeInfo canifInfo = ConanRecipeParser.parsePython("""
+                from conan import ConanFile
+                class ArCanif(ConanFile):
+                    name = "ar_canif"
+                    version = "0.1.0"
+                    def requirements(self):
+                        self.requires("ar_canif_cfg/[<1.0>=0.1]")
+                        self.requires("fmt/11.0.2")
+                """);
+        ConanRecipeInfo comInfo = ConanRecipeParser.parsePython("""
+                from conan import ConanFile
+                class ArCom(ConanFile):
+                    name = "ar_com"
+                    version = "0.1.0"
+                    def requirements(self):
+                        self.requires("ar_canif/[<1.0>=0.1]")
+                        self.requires("fmt/11.0.2")
+                """);
+        ConanRecipeInfo appInfo = ConanRecipeParser.parsePython("""
+                from conan import ConanFile
+                class EcuApp(ConanFile):
+                    name = "ecu_app"
+                    version = "0.1.0"
+                    def requirements(self):
+                        self.requires("ar_com/[<1.0>=0.1]")
+                        self.requires("fmt/11.0.2")
+                """);
+
+        List<ConanConflictDetector.RecipeNode> graph = List.of(
+                new ConanConflictDetector.RecipeNode(null, null, "ecu_app", "0.1.0", appInfo, false),
+                new ConanConflictDetector.RecipeNode(null, null, "ar_com", "0.1.0", comInfo, false),
+                new ConanConflictDetector.RecipeNode(null, null, "ar_canif", "0.1.0", canifInfo, false),
+                new ConanConflictDetector.RecipeNode(null, null, "ar_canif_cfg", "0.1.0", cfgInfo, false));
+        java.util.function.Function<String, List<String>> versions =
+                pkg -> "fmt".equals(pkg) ? List.of("11.0.2", "12.2.1") : List.of();
+
+        // Initially compatible across all 4 layers
+        assertTrue(ConanConflictDetector.detectConflicts(graph, versions, null).isEmpty());
+
+        // Simulating a ROOT upgrade (ecu_app -> fmt/[<13.0>=12.2]) flags all 3 downstream libraries before any edit
+        var rootImpact = ConanConflictDetector.simulateUpgrades(
+                graph,
+                List.of(new ConanConflictDetector.ProposedUpgrade("ecu_app", "fmt", "[<13.0>=12.2]")),
+                versions,
+                null);
+        assertTrue(rootImpact.hasConflicts());
+        assertEquals(1, rootImpact.resultingConflicts().size());
+        assertEquals(3, rootImpact.additionalImpactedConstraints().size());
+        assertTrue(rootImpact.resultingConflicts().get(0).formatConstraintsSummary().contains("ecu_app -> ar_com/0.1.0"));
+
+        // Simulating a LEAF upgrade (ar_canif_cfg -> fmt/[<13.0>=12.2]) flags impact on ar_canif, ar_com, AND ecu_app
+        var leafImpact = ConanConflictDetector.simulateUpgrades(
+                graph,
+                List.of(new ConanConflictDetector.ProposedUpgrade("ar_canif_cfg", "fmt", "[<13.0>=12.2]")),
+                versions,
+                null);
+        assertTrue(leafImpact.hasConflicts());
+        assertEquals(3, leafImpact.resultingConflicts().size());
+        assertEquals(3, leafImpact.additionalImpactedConstraints().size());
+
+        // Upgrading all 4 layers together produces ZERO conflicts
+        var alignedImpact = ConanConflictDetector.simulateUpgrades(
+                graph,
+                List.of(
+                        new ConanConflictDetector.ProposedUpgrade("ecu_app", "fmt", "[<13.0>=12.2]"),
+                        new ConanConflictDetector.ProposedUpgrade("ar_com", "fmt", "[<13.0>=12.2]"),
+                        new ConanConflictDetector.ProposedUpgrade("ar_canif", "fmt", "[<13.0>=12.2]"),
+                        new ConanConflictDetector.ProposedUpgrade("ar_canif_cfg", "fmt", "[<13.0>=12.2]")),
+                versions,
+                null);
+        assertFalse(alignedImpact.hasConflicts());
+
+        // Bottom-up topological create order builds leaves before consumers: ar_canif_cfg -> ar_canif -> ar_com -> ecu_app
+        List<String> createOrder = ConanConflictDetector.computeTopologicalCreateOrder(
+                graph,
+                new java.util.LinkedHashSet<>(List.of("ecu_app", "ar_com", "ar_canif", "ar_canif_cfg")));
+        assertEquals(List.of("ar_canif_cfg", "ar_canif", "ar_com", "ecu_app"), createOrder);
     }
 
     private static void deleteRecursively(Path root) throws Exception {
