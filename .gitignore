@@ -1,0 +1,10 @@
+# Eclipse workspace metadata
+.metadata/
+.recommenders/
+
+# Maven / Tycho / Eclipse build outputs
+**/target/
+**/bin/
+*.class
+*.jar
+*.zip
