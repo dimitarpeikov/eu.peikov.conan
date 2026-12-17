@@ -2,7 +2,7 @@ Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
 Bundle-Name: Eclipse CMT Conan Core Tests
 Bundle-SymbolicName: org.eclipse.cmt.conan.core.tests
-Bundle-Version: 0.1.0.202612171430
+Bundle-Version: 0.1.0.202612171450
 Bundle-Vendor: Eclipse CMT Conan Project
 Require-Bundle: org.eclipse.cmt.conan.core,org.eclipse.cmt.conan.builder
  ,org.eclipse.cmt.conan.editors,org.eclipse.cmt.conan.launch,org.eclipse

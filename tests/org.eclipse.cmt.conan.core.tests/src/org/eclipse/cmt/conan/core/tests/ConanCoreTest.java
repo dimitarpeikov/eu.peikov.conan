@@ -33,7 +33,10 @@ import org.eclipse.cmt.conan.core.target.BuildTarget;
 import org.eclipse.cmt.conan.core.target.BuildTargetManager;
 import org.eclipse.cmt.conan.core.testing.ConanBenchmarkResult;
 import org.eclipse.cmt.conan.core.testing.ConanTestCaseResult;
+import org.eclipse.cmt.conan.core.testing.ConanTestResultsStore;
+import org.eclipse.cmt.conan.core.testing.ConanTestRunSummary;
 import org.eclipse.cmt.conan.core.testing.ConanTestService;
+import org.eclipse.cmt.conan.core.testing.ProjectTestResults;
 import org.eclipse.cmt.conan.core.testing.TestOutputParser;
 import org.eclipse.cmt.conan.core.testing.TestPackageScaffolder;
 import org.eclipse.cmt.conan.core.toolchain.CMakeGeneratorKind;
@@ -604,7 +607,7 @@ class ConanCoreTest {
                 null,
                 tpInfo,
                 List.of("conancenter"),
-                (pkg, remote) -> switch (pkg) {
+                (pkg, _) -> switch (pkg) {
                     case "gtest" -> List.of("1.15.0", "1.16.0");
                     case "benchmark" -> List.of("1.9.0", "1.9.4");
                     default -> List.of();
@@ -839,7 +842,7 @@ class ConanCoreTest {
         ConanRecipeInfo info = ConanRecipeParser.parsePython(py);
         var updates = ConanUpdateService.evaluateRecipeUpdates(
                 null, null, info, List.of("conancenter"),
-                (pkg, remote) -> List.of("11.0.2", "11.2.0", "12.1.0"));
+                (_, _) -> List.of("11.0.2", "11.2.0", "12.1.0"));
         assertEquals(1, updates.size());
         assertEquals(ConanVersionRange.UpdateIndication.BOTH_IN_AND_OUTSIDE_RANGE, updates.get(0).indication());
         assertEquals("11.2.0", updates.get(0).latestInRangeVersion());
@@ -1111,6 +1114,75 @@ class ConanCoreTest {
             assertTrue(ConanIncrementalBuilder.resolveCleanableBuildDirectory(tempProj, "/tmp/other").isEmpty());
         } finally {
             deleteRecursively(tempProj);
+        }
+    }
+
+    @Test
+    void mergesConsecutiveGTestAndBenchmarkRunsAndPersistsAcrossRestart() throws Exception {
+        Path stateDir = Files.createTempDirectory("cmt-conan-test-results");
+        try {
+            ConanTestResultsStore store = new ConanTestResultsStore(stateDir);
+
+            ConanTestRunSummary gtestRun1 = new ConanTestRunSummary(
+                    "ar_classic_canif",
+                    "GTest / GMock (*)",
+                    0,
+                    List.of(
+                            new ConanTestCaseResult("CanIfSuite", "TransmitOk",
+                                    ConanTestCaseResult.Status.PASSED, 4, "", "", 0),
+                            new ConanTestCaseResult("CanIfSuite", "InvalidPdu",
+                                    ConanTestCaseResult.Status.FAILED, 2, "Expected E_NOT_OK", "test_canif.cpp", 42)),
+                    List.of(),
+                    "raw gtest");
+            ProjectTestResults afterGTest = store.recordRun(gtestRun1, true, false, 1_700_000_001_000L);
+            assertEquals(2, afterGTest.testCases().size());
+            assertTrue(afterGTest.benchmarks().isEmpty());
+
+            // Running Google Benchmark next must NOT wipe out GTest results
+            ConanTestRunSummary benchRun = new ConanTestRunSummary(
+                    "ar_classic_canif",
+                    "Google Benchmark (.)",
+                    0,
+                    List.of(),
+                    List.of(new ConanBenchmarkResult("BM_CanIf_Tx", 100000, 12.5, 11.8, "ns", 80_000_000.0, 640_000_000.0)),
+                    "raw bench");
+            ProjectTestResults afterBench = store.recordRun(benchRun, false, true, 1_700_000_002_000L);
+            assertEquals(2, afterBench.testCases().size());
+            assertEquals(1, afterBench.benchmarks().size());
+            assertEquals(1_700_000_001_000L, afterBench.lastTestRunEpochMs());
+            assertEquals(1_700_000_002_000L, afterBench.lastBenchmarkRunEpochMs());
+
+            // Running GTest again must update tests while keeping benchmarks intact
+            ConanTestRunSummary gtestRun2 = new ConanTestRunSummary(
+                    "ar_classic_canif",
+                    "GTest / GMock (*)",
+                    0,
+                    List.of(new ConanTestCaseResult("CanIfSuite", "TransmitOk",
+                            ConanTestCaseResult.Status.PASSED, 3, "", "", 0)),
+                    List.of(),
+                    "raw gtest 2");
+            ProjectTestResults afterGTest2 = store.recordRun(gtestRun2, true, false, 1_700_000_003_000L);
+            assertEquals(1, afterGTest2.testCases().size());
+            assertEquals(1, afterGTest2.benchmarks().size());
+            assertEquals(1_700_000_003_000L, afterGTest2.lastTestRunEpochMs());
+            assertEquals(1_700_000_002_000L, afterGTest2.lastBenchmarkRunEpochMs());
+
+            // Simulate Eclipse restart by creating a brand-new store pointing to the same workspace state dir
+            ConanTestResultsStore reloaded = new ConanTestResultsStore(stateDir);
+            assertEquals("ar_classic_canif", reloaded.getLastActiveProject());
+            ProjectTestResults restored = reloaded.getResults("ar_classic_canif").orElseThrow();
+            assertEquals(1, restored.testCases().size());
+            assertEquals("TransmitOk", restored.testCases().get(0).testName());
+            assertEquals(1, restored.benchmarks().size());
+            assertEquals("BM_CanIf_Tx", restored.benchmarks().get(0).name());
+            assertEquals(12.5, restored.benchmarks().get(0).realTime(), 0.001);
+            assertEquals(1_700_000_003_000L, restored.lastTestRunEpochMs());
+            assertEquals(1_700_000_002_000L, restored.lastBenchmarkRunEpochMs());
+
+            reloaded.clearProjectResults("ar_classic_canif");
+            assertTrue(new ConanTestResultsStore(stateDir).getResults("ar_classic_canif").isEmpty());
+        } finally {
+            deleteRecursively(stateDir);
         }
     }
 
