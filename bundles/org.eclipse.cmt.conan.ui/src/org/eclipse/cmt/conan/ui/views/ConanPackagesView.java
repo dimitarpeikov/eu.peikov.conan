@@ -1,33 +1,38 @@
 package org.eclipse.cmt.conan.ui.views;
 
+import java.net.URI;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 import org.eclipse.cmt.conan.core.ConanCorePlugin;
 import org.eclipse.cmt.conan.core.model.IConanWorkspaceListener;
 import org.eclipse.cmt.conan.core.updates.ConanPackageCatalogService;
 import org.eclipse.cmt.conan.core.updates.ConanPackageCatalogService.CatalogSnapshot;
+import org.eclipse.cmt.conan.core.updates.ConanPackageCatalogService.PackageMetadata;
 import org.eclipse.cmt.conan.core.updates.ConanPackageCatalogService.PackageWorkspaceStatus;
 import org.eclipse.cmt.conan.core.updates.ConanPackageCatalogService.ProjectRequirementUsage;
 import org.eclipse.cmt.conan.core.updates.ConanVersionRange;
 import org.eclipse.cmt.conan.core.updates.SemVer;
 import org.eclipse.cmt.conan.editors.assist.ConanDependencyVersionDialog;
 import org.eclipse.cmt.conan.ui.ConanUiPlugin;
+import org.eclipse.core.resources.IProject;
 import org.eclipse.core.runtime.IStatus;
 import org.eclipse.core.runtime.Status;
 import org.eclipse.core.runtime.jobs.Job;
 import org.eclipse.jface.action.Action;
 import org.eclipse.jface.action.IAction;
+import org.eclipse.jface.action.IMenuManager;
 import org.eclipse.jface.action.IToolBarManager;
+import org.eclipse.jface.action.MenuManager;
 import org.eclipse.jface.action.Separator;
 import org.eclipse.jface.dialogs.InputDialog;
 import org.eclipse.jface.dialogs.MessageDialog;
@@ -37,14 +42,20 @@ import org.eclipse.jface.viewers.TreeViewer;
 import org.eclipse.jface.viewers.TreeViewerColumn;
 import org.eclipse.jface.window.Window;
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.custom.SashForm;
 import org.eclipse.swt.events.SelectionListener;
 import org.eclipse.swt.graphics.Color;
+import org.eclipse.swt.graphics.Font;
+import org.eclipse.swt.graphics.FontData;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
+import org.eclipse.swt.program.Program;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Label;
+import org.eclipse.swt.widgets.Link;
+import org.eclipse.swt.widgets.Menu;
 import org.eclipse.swt.widgets.Text;
 import org.eclipse.swt.widgets.Tree;
 import org.eclipse.ui.dialogs.PreferencesUtil;
@@ -52,12 +63,14 @@ import org.eclipse.ui.ide.IDE;
 import org.eclipse.ui.part.ViewPart;
 
 /**
- * Eclipse view listing Conan packages and versions across configured repositories and the local cache.
+ * Eclipse view listing the complete set of Conan packages and versions across configured
+ * repositories and the local Conan cache.
  * <ul>
  *   <li>Supports grouping by <b>Repository</b> or by <b>Package Name</b></li>
- *   <li>Shows two distinct update indications relative to workspace project ranges:
+ *   <li>Includes a <b>Project dependencies only</b> filter (for all workspace projects or a single project)</li>
+ *   <li>Shows two distinct update indications relative to project ranges:
  *       <b>(B) In-Range Update</b> vs <b>(A) New Release Outside Project Range</b></li>
- *   <li>Supports manual refresh button and scheduled automatic refresh (configured in Preferences &gt; Conan C++)</li>
+ *   <li>Compact toolbar with <b>Refresh</b> and a <b>...</b> dropdown menu containing organized sub-items</li>
  * </ul>
  */
 public class ConanPackagesView extends ViewPart
@@ -80,8 +93,8 @@ public class ConanPackagesView extends ViewPart
             String packageName,
             String repoSummary,
             List<String> allVersions,
-            PackageWorkspaceStatus status,
-            List<VersionNode> versionNodes) implements TreeNode {
+            Map<String, List<String>> reposForPkg,
+            PackageWorkspaceStatus status) implements TreeNode {
     }
 
     private record VersionNode(
@@ -92,16 +105,28 @@ public class ConanPackagesView extends ViewPart
             ConanVersionRange.UpdateIndication highlight) implements TreeNode {
     }
 
+    private SashForm sashForm;
     private TreeViewer treeViewer;
     private Text filterText;
-    private Button workspaceOnlyCheck;
-    private Button updatesOnlyCheck;
+    private Button projectDepsOnlyCheck;
+    private Composite detailsPanel;
+    private Label detailsHeaderLabel;
+    private Text detailsDescriptionText;
+    private Link detailsMetaLink;
     private Label statusLabel;
 
     private GroupingMode groupingMode = GroupingMode.BY_REPOSITORY;
+    private boolean projectDepsOnly = false;
+    private boolean updatesOnly = false;
+    private boolean showDetailsPanel = true;
+    private String selectedProjectFilter = ""; // empty = all workspace projects
+    private String activeDetailsPackage = "";
+    private final Set<String> inFlightMetadataFetches = ConcurrentHashMap.newKeySet();
+
     private Color colorInRange;
     private Color colorOutsideRange;
     private Color colorUpToDate;
+    private Font boldFont;
 
     @Override
     public void createPartControl(Composite parent) {
@@ -116,7 +141,7 @@ public class ConanPackagesView extends ViewPart
         // Top filter bar
         Composite filterBar = new Composite(container, SWT.NONE);
         filterBar.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
-        GridLayout fl = new GridLayout(3, false);
+        GridLayout fl = new GridLayout(2, false);
         fl.marginWidth = 0;
         fl.marginHeight = 0;
         filterBar.setLayout(fl);
@@ -126,23 +151,60 @@ public class ConanPackagesView extends ViewPart
         filterText.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
         filterText.addModifyListener(e -> rebuildTree());
 
-        workspaceOnlyCheck = new Button(filterBar, SWT.CHECK);
-        workspaceOnlyCheck.setText("Workspace only");
-        workspaceOnlyCheck.addSelectionListener(SelectionListener.widgetSelectedAdapter(e -> rebuildTree()));
+        projectDepsOnlyCheck = new Button(filterBar, SWT.CHECK);
+        projectDepsOnlyCheck.setText("Project dependencies only");
+        projectDepsOnlyCheck.setToolTipText("Filter the repository package list to dependencies declared by workspace Conan projects");
+        projectDepsOnlyCheck.addSelectionListener(SelectionListener.widgetSelectedAdapter(e -> {
+            projectDepsOnly = projectDepsOnlyCheck.getSelection();
+            rebuildTree();
+        }));
 
-        updatesOnlyCheck = new Button(filterBar, SWT.CHECK);
-        updatesOnlyCheck.setText("Updates only");
-        updatesOnlyCheck.addSelectionListener(SelectionListener.widgetSelectedAdapter(e -> rebuildTree()));
+        // Split pane: packages tree (top) + package description panel (bottom)
+        sashForm = new SashForm(container, SWT.VERTICAL);
+        sashForm.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
 
         // Tree table
-        treeViewer = new TreeViewer(container, SWT.BORDER | SWT.FULL_SELECTION | SWT.V_SCROLL | SWT.H_SCROLL);
+        treeViewer = new TreeViewer(sashForm, SWT.BORDER | SWT.FULL_SELECTION | SWT.V_SCROLL | SWT.H_SCROLL);
         Tree tree = treeViewer.getTree();
         tree.setHeaderVisible(true);
         tree.setLinesVisible(true);
-        tree.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
 
         createColumns();
 
+        // Bottom package description & metadata panel
+        detailsPanel = new Composite(sashForm, SWT.BORDER);
+        detailsPanel.setLayout(new GridLayout(1, false));
+
+        detailsHeaderLabel = new Label(detailsPanel, SWT.NONE);
+        detailsHeaderLabel.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+        FontData[] fd = detailsHeaderLabel.getFont().getFontData();
+        for (FontData f : fd) {
+            f.setStyle(f.getStyle() | SWT.BOLD);
+        }
+        boldFont = new Font(display, fd);
+        detailsHeaderLabel.setFont(boldFont);
+        detailsHeaderLabel.setText("Package Description");
+
+        detailsDescriptionText = new Text(detailsPanel, SWT.MULTI | SWT.WRAP | SWT.READ_ONLY | SWT.V_SCROLL);
+        detailsDescriptionText.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
+        detailsDescriptionText.setText("Select a package to view its description, license, homepage, and topics.");
+
+        detailsMetaLink = new Link(detailsPanel, SWT.NONE);
+        detailsMetaLink.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+        detailsMetaLink.setText("");
+        detailsMetaLink.addSelectionListener(SelectionListener.widgetSelectedAdapter(e -> {
+            if (e.text != null && (e.text.startsWith("http://") || e.text.startsWith("https://"))) {
+                try {
+                    URI.create(e.text);
+                    Program.launch(e.text);
+                } catch (Exception ignored) {
+                }
+            }
+        }));
+
+        sashForm.setWeights(76, 24);
+
+        // Lazy VersionNode creation keeps 1,700+ package catalogs instantaneous
         treeViewer.setContentProvider(new ITreeContentProvider() {
             @Override
             public Object[] getElements(Object inputElement) {
@@ -155,7 +217,7 @@ public class ConanPackagesView extends ViewPart
                     return r.packages().toArray();
                 }
                 if (parentElement instanceof PackageNode p) {
-                    return p.versionNodes().toArray();
+                    return buildVersionNodes(p.packageName(), p.allVersions(), p.reposForPkg(), p.status().usages()).toArray();
                 }
                 return new Object[0];
             }
@@ -171,11 +233,13 @@ public class ConanPackagesView extends ViewPart
                     return !r.packages().isEmpty();
                 }
                 if (element instanceof PackageNode p) {
-                    return !p.versionNodes().isEmpty();
+                    return !p.allVersions().isEmpty();
                 }
                 return false;
             }
         });
+
+        treeViewer.addSelectionChangedListener(event -> updateDetailsForSelection());
 
         treeViewer.addDoubleClickListener(event -> {
             Object sel = treeViewer.getStructuredSelection().getFirstElement();
@@ -186,11 +250,18 @@ public class ConanPackagesView extends ViewPart
             }
         });
 
+        // Right-click context menu on tree
+        MenuManager contextMenuMgr = new MenuManager("#PopupMenu");
+        contextMenuMgr.setRemoveAllWhenShown(true);
+        contextMenuMgr.addMenuListener(this::fillTreeContextMenu);
+        Menu contextMenu = contextMenuMgr.createContextMenu(tree);
+        tree.setMenu(contextMenu);
+
         // Status bar
         statusLabel = new Label(container, SWT.NONE);
         statusLabel.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
 
-        contributeToolbar();
+        contributeToolbarAndMenu();
 
         ConanCorePlugin core = ConanCorePlugin.getDefault();
         if (core != null) {
@@ -251,7 +322,7 @@ public class ConanPackagesView extends ViewPart
         });
 
         TreeViewerColumn usageCol = new TreeViewerColumn(treeViewer, SWT.NONE);
-        usageCol.getColumn().setText("Workspace Project Range");
+        usageCol.getColumn().setText("Project Dependency Range");
         usageCol.getColumn().setWidth(210);
         usageCol.setLabelProvider(new ColumnLabelProvider() {
             @Override
@@ -288,7 +359,7 @@ public class ConanPackagesView extends ViewPart
 
         TreeViewerColumn repoCol = new TreeViewerColumn(treeViewer, SWT.NONE);
         repoCol.getColumn().setText("Repository");
-        repoCol.getColumn().setWidth(140);
+        repoCol.getColumn().setWidth(130);
         repoCol.setLabelProvider(new ColumnLabelProvider() {
             @Override
             public String getText(Object element) {
@@ -304,6 +375,136 @@ public class ConanPackagesView extends ViewPart
                 return "";
             }
         });
+
+        TreeViewerColumn descCol = new TreeViewerColumn(treeViewer, SWT.NONE);
+        descCol.getColumn().setText("Description");
+        descCol.getColumn().setWidth(300);
+        descCol.setLabelProvider(new ColumnLabelProvider() {
+            @Override
+            public String getText(Object element) {
+                if (element instanceof PackageNode p) {
+                    return lookupCachedMetadata(p.packageName()).description();
+                }
+                return "";
+            }
+        });
+    }
+
+    private PackageMetadata lookupCachedMetadata(String packageName) {
+        ConanCorePlugin core = ConanCorePlugin.getDefault();
+        if (core == null || core.getPackageCatalogService() == null) {
+            return PackageMetadata.empty();
+        }
+        return core.getPackageCatalogService().getSnapshot().getMetadata(packageName);
+    }
+
+    private void updateDetailsForSelection() {
+        if (detailsHeaderLabel == null || detailsHeaderLabel.isDisposed()) {
+            return;
+        }
+        Object sel = treeViewer.getStructuredSelection().getFirstElement();
+        String pkgName = null;
+        String version = "";
+        String preferredRemote = "";
+
+        if (sel instanceof PackageNode p) {
+            pkgName = p.packageName();
+            version = p.allVersions().isEmpty() ? "" : p.allVersions().get(0);
+            preferredRemote = p.reposForPkg().keySet().stream()
+                    .filter(r -> !ConanPackageCatalogService.LOCAL_CACHE_REPO.equals(r))
+                    .findFirst().orElse("");
+        } else if (sel instanceof VersionNode v) {
+            pkgName = v.packageName();
+            version = v.version();
+            preferredRemote = v.repos().split(",")[0].trim();
+        }
+
+        if (pkgName == null || pkgName.isBlank()) {
+            activeDetailsPackage = "";
+            detailsHeaderLabel.setText("Package Description");
+            detailsDescriptionText.setText("Select a package to view its description, license, homepage, and topics.");
+            detailsMetaLink.setText("");
+            return;
+        }
+
+        activeDetailsPackage = pkgName;
+        PackageMetadata meta = lookupCachedMetadata(pkgName);
+        if (!meta.isEmpty()) {
+            renderDetailsPanel(pkgName, version, meta);
+            return;
+        }
+
+        detailsHeaderLabel.setText(version.isEmpty() ? pkgName : pkgName + "/" + version);
+        detailsDescriptionText.setText("Loading package description from Conan repository...");
+        detailsMetaLink.setText("");
+        triggerMetadataFetch(pkgName, version, preferredRemote);
+    }
+
+    private void renderDetailsPanel(String pkgName, String version, PackageMetadata meta) {
+        if (detailsHeaderLabel == null || detailsHeaderLabel.isDisposed()) {
+            return;
+        }
+        StringBuilder header = new StringBuilder(version.isEmpty() ? pkgName : pkgName + "/" + version);
+        List<String> badges = new ArrayList<>();
+        if (!meta.packageType().isBlank()) {
+            badges.add(meta.packageType());
+        }
+        if (!meta.license().isBlank()) {
+            badges.add(meta.license());
+        }
+        if (!badges.isEmpty()) {
+            header.append("  [").append(String.join(" • ", badges)).append(']');
+        }
+        detailsHeaderLabel.setText(header.toString());
+
+        detailsDescriptionText.setText(meta.description().isBlank()
+                ? "(No description provided in recipe)"
+                : meta.description());
+
+        List<String> metaParts = new ArrayList<>();
+        String linkUrl = !meta.homepage().isBlank() ? meta.homepage() : meta.url();
+        if (!linkUrl.isBlank()) {
+            metaParts.add("Homepage: <a href=\"" + linkUrl + "\">" + linkUrl + "</a>");
+        }
+        if (!meta.topics().isEmpty()) {
+            metaParts.add("Topics: " + String.join(", ", meta.topics()));
+        }
+        detailsMetaLink.setText(String.join("   |   ", metaParts));
+        detailsPanel.layout(true, true);
+    }
+
+    private void triggerMetadataFetch(String pkgName, String version, String preferredRemote) {
+        ConanCorePlugin core = ConanCorePlugin.getDefault();
+        if (core == null || core.getPackageCatalogService() == null || pkgName == null || pkgName.isBlank()) {
+            return;
+        }
+        String key = pkgName.toLowerCase();
+        if (!inFlightMetadataFetches.add(key)) {
+            return;
+        }
+        ConanPackageCatalogService catalog = core.getPackageCatalogService();
+        Job job = Job.create("Fetching Conan package description: " + pkgName, monitor -> {
+            try {
+                PackageMetadata fetched = catalog.fetchPackageMetadata(pkgName, version, preferredRemote, monitor);
+                Display.getDefault().asyncExec(() -> {
+                    if (detailsHeaderLabel == null || detailsHeaderLabel.isDisposed()) {
+                        return;
+                    }
+                    if (pkgName.equalsIgnoreCase(activeDetailsPackage)) {
+                        if (fetched.isEmpty()) {
+                            detailsDescriptionText.setText("(Description unavailable — recipe could not be inspected)");
+                        } else {
+                            renderDetailsPanel(pkgName, version, fetched);
+                        }
+                    }
+                });
+            } finally {
+                inFlightMetadataFetches.remove(key);
+            }
+            return Status.OK_STATUS;
+        });
+        job.setSystem(true);
+        job.schedule();
     }
 
     private Color colorForIndication(ConanVersionRange.UpdateIndication indication) {
@@ -335,38 +536,29 @@ public class ConanPackagesView extends ViewPart
         return s == null ? "" : s;
     }
 
-    private void contributeToolbar() {
-        IToolBarManager mgr = getViewSite().getActionBars().getToolBarManager();
+    private void contributeToolbarAndMenu() {
+        IToolBarManager toolbar = getViewSite().getActionBars().getToolBarManager();
 
-        Action refreshAction = new Action("Refresh Repositories") {
+        Action refreshAction = new Action("Refresh") {
             @Override
             public void run() {
                 triggerManualRefresh();
             }
         };
-        refreshAction.setToolTipText("Collect latest Conan packages and versions from all enabled repositories");
-        mgr.add(refreshAction);
+        refreshAction.setToolTipText("Collect complete Conan package list from all enabled repositories");
+        toolbar.add(refreshAction);
 
-        Action searchAction = new Action("Search Remote...") {
-            @Override
-            public void run() {
-                InputDialog dlg = new InputDialog(
-                        getSite().getShell(),
-                        "Search Conan Repositories",
-                        "Enter a package name or wildcard pattern to query (e.g. fmt, boost*, spdlog):",
-                        "fmt",
-                        val -> val == null || val.isBlank() ? "Enter a package name or pattern" : null);
-                if (dlg.open() == Window.OK) {
-                    triggerPackageSearch(dlg.getValue().trim());
-                }
-            }
-        };
-        searchAction.setToolTipText("Query configured Conan remotes for a specific package or wildcard");
-        mgr.add(searchAction);
+        // Single Eclipse View Menu (⋮) holding grouping, filters, search, update, and schedule sub-items
+        IMenuManager viewMenu = getViewSite().getActionBars().getMenuManager();
+        viewMenu.setRemoveAllWhenShown(true);
+        viewMenu.addMenuListener(this::fillOptionsMenu);
+        fillOptionsMenu(viewMenu);
+    }
 
-        mgr.add(new Separator());
-
-        Action groupByRepoAction = new Action("Group by Repository", IAction.AS_RADIO_BUTTON) {
+    private void fillOptionsMenu(IMenuManager manager) {
+        // Group By submenu
+        MenuManager groupMenu = new MenuManager("Group By");
+        Action groupByRepoAction = new Action("Repository", IAction.AS_RADIO_BUTTON) {
             @Override
             public void run() {
                 if (isChecked()) {
@@ -375,10 +567,10 @@ public class ConanPackagesView extends ViewPart
                 }
             }
         };
-        groupByRepoAction.setChecked(true);
-        mgr.add(groupByRepoAction);
+        groupByRepoAction.setChecked(groupingMode == GroupingMode.BY_REPOSITORY);
+        groupMenu.add(groupByRepoAction);
 
-        Action groupByPkgAction = new Action("Group by Package", IAction.AS_RADIO_BUTTON) {
+        Action groupByPkgAction = new Action("Package Name", IAction.AS_RADIO_BUTTON) {
             @Override
             public void run() {
                 if (isChecked()) {
@@ -387,11 +579,91 @@ public class ConanPackagesView extends ViewPart
                 }
             }
         };
-        mgr.add(groupByPkgAction);
+        groupByPkgAction.setChecked(groupingMode == GroupingMode.BY_PACKAGE);
+        groupMenu.add(groupByPkgAction);
+        manager.add(groupMenu);
 
-        mgr.add(new Separator());
+        // Filter submenu
+        MenuManager filterMenu = new MenuManager("Filter");
+        Action projDepsAction = new Action("Project Dependencies Only", IAction.AS_CHECK_BOX) {
+            @Override
+            public void run() {
+                projectDepsOnly = isChecked();
+                if (projectDepsOnlyCheck != null && !projectDepsOnlyCheck.isDisposed()) {
+                    projectDepsOnlyCheck.setSelection(projectDepsOnly);
+                }
+                rebuildTree();
+            }
+        };
+        projDepsAction.setChecked(projectDepsOnly);
+        filterMenu.add(projDepsAction);
 
-        Action updateDepAction = new Action("Update Version...") {
+        Action updatesOnlyAction = new Action("Updates Only (In-Range or Outside Range)", IAction.AS_CHECK_BOX) {
+            @Override
+            public void run() {
+                updatesOnly = isChecked();
+                rebuildTree();
+            }
+        };
+        updatesOnlyAction.setChecked(updatesOnly);
+        filterMenu.add(updatesOnlyAction);
+
+        // Project Scope submenu
+        MenuManager projectScopeMenu = new MenuManager("Project Scope");
+        Action allProjectsAction = new Action("All Workspace Projects", IAction.AS_RADIO_BUTTON) {
+            @Override
+            public void run() {
+                if (isChecked()) {
+                    selectedProjectFilter = "";
+                    rebuildTree();
+                }
+            }
+        };
+        allProjectsAction.setChecked(selectedProjectFilter.isEmpty());
+        projectScopeMenu.add(allProjectsAction);
+
+        ConanCorePlugin core = ConanCorePlugin.getDefault();
+        if (core != null && core.getWorkspaceManager() != null) {
+            for (IProject project : core.getWorkspaceManager().getConanProjects()) {
+                String projName = project.getName();
+                Action projAction = new Action(projName, IAction.AS_RADIO_BUTTON) {
+                    @Override
+                    public void run() {
+                        if (isChecked()) {
+                            selectedProjectFilter = projName;
+                            projectDepsOnly = true;
+                            if (projectDepsOnlyCheck != null && !projectDepsOnlyCheck.isDisposed()) {
+                                projectDepsOnlyCheck.setSelection(true);
+                            }
+                            rebuildTree();
+                        }
+                    }
+                };
+                projAction.setChecked(projName.equals(selectedProjectFilter));
+                projectScopeMenu.add(projAction);
+            }
+        }
+        filterMenu.add(projectScopeMenu);
+        manager.add(filterMenu);
+
+        manager.add(new Separator());
+
+        manager.add(new Action("Search Remote...") {
+            @Override
+            public void run() {
+                InputDialog dlg = new InputDialog(
+                        getSite().getShell(),
+                        "Search Conan Repositories",
+                        "Enter a package name or wildcard pattern to query (e.g. fmt, boost*, spdlog):",
+                        "",
+                        val -> val == null || val.isBlank() ? "Enter a package name or pattern" : null);
+                if (dlg.open() == Window.OK) {
+                    triggerPackageSearch(dlg.getValue().trim());
+                }
+            }
+        });
+
+        manager.add(new Action("Update Selected Package Version...") {
             @Override
             public void run() {
                 Object sel = treeViewer.getStructuredSelection().getFirstElement();
@@ -402,10 +674,23 @@ public class ConanPackagesView extends ViewPart
                             "Select a package used by a workspace project to update its version or range.");
                 }
             }
-        };
-        mgr.add(updateDepAction);
+        });
 
-        Action settingsAction = new Action("Schedule...") {
+        manager.add(new Separator());
+
+        Action showDescAction = new Action("Show Description Panel", IAction.AS_CHECK_BOX) {
+            @Override
+            public void run() {
+                showDetailsPanel = isChecked();
+                if (sashForm != null && !sashForm.isDisposed()) {
+                    sashForm.setMaximizedControl(showDetailsPanel ? null : treeViewer.getTree());
+                }
+            }
+        };
+        showDescAction.setChecked(showDetailsPanel);
+        manager.add(showDescAction);
+
+        manager.add(new Action("Refresh Schedule Settings...") {
             @Override
             public void run() {
                 PreferencesUtil.createPreferenceDialogOn(
@@ -413,11 +698,54 @@ public class ConanPackagesView extends ViewPart
                         "org.eclipse.cmt.conan.ui.preferences.main",
                         null,
                         null).open();
-                updateStatusBar();
+                updateStatusBar(0);
             }
-        };
-        settingsAction.setToolTipText("Configure automatic repository refresh schedule (default: every 24h)");
-        mgr.add(settingsAction);
+        });
+    }
+
+    private void fillTreeContextMenu(IMenuManager manager) {
+        Object sel = treeViewer.getStructuredSelection().getFirstElement();
+        if (sel instanceof PackageNode pkgNode) {
+            manager.add(new Action("Fetch Package Description") {
+                @Override
+                public void run() {
+                    String ver = pkgNode.allVersions().isEmpty() ? "" : pkgNode.allVersions().get(0);
+                    String remote = pkgNode.reposForPkg().keySet().stream()
+                            .filter(r -> !ConanPackageCatalogService.LOCAL_CACHE_REPO.equals(r))
+                            .findFirst().orElse("");
+                    triggerMetadataFetch(pkgNode.packageName(), ver, remote);
+                }
+            });
+            if (pkgNode.status().isUsedInWorkspace()) {
+                manager.add(new Action("Update '" + pkgNode.packageName() + "' Version / Range...") {
+                    @Override
+                    public void run() {
+                        openVersionUpdateDialogForPackage(pkgNode);
+                    }
+                });
+                manager.add(new Action("Open Recipe File") {
+                    @Override
+                    public void run() {
+                        openRecipeForPackage(pkgNode.packageName());
+                    }
+                });
+            }
+            manager.add(new Separator());
+        } else if (sel instanceof VersionNode vn) {
+            manager.add(new Action("Open Recipe File") {
+                @Override
+                public void run() {
+                    openRecipeForPackage(vn.packageName());
+                }
+            });
+            manager.add(new Separator());
+        }
+        manager.add(new Action("Refresh Repositories") {
+            @Override
+            public void run() {
+                triggerManualRefresh();
+            }
+        });
     }
 
     public void triggerManualRefresh() {
@@ -425,8 +753,7 @@ public class ConanPackagesView extends ViewPart
         if (core == null || core.getPackageCatalogService() == null) {
             return;
         }
-        statusLabel.setText("Refreshing Conan package repositories...");
-        ConanUiPlugin.getDefault().getConsoleManager().showConsole();
+        statusLabel.setText("Collecting complete package list from configured Conan repositories...");
         ConanPackageCatalogService catalog = core.getPackageCatalogService();
 
         Job job = Job.create("Refreshing Conan package repositories", monitor -> {
@@ -463,13 +790,14 @@ public class ConanPackagesView extends ViewPart
         }
         ConanPackageCatalogService catalog = core.getPackageCatalogService();
         CatalogSnapshot snap = catalog.getSnapshot();
-        Map<String, List<ProjectRequirementUsage>> workspaceUsages = catalog.collectWorkspaceUsages();
+        Map<String, List<ProjectRequirementUsage>> workspaceUsages = filterUsagesByProject(
+                catalog.collectWorkspaceUsages(), selectedProjectFilter);
 
         String filter = filterText != null ? filterText.getText().trim().toLowerCase() : "";
-        boolean workspaceOnly = workspaceOnlyCheck != null && workspaceOnlyCheck.getSelection();
-        boolean updatesOnly = updatesOnlyCheck != null && updatesOnlyCheck.getSelection();
 
         List<TreeNode> roots = new ArrayList<>();
+        int visiblePackageCount = 0;
+
         if (groupingMode == GroupingMode.BY_REPOSITORY) {
             for (Map.Entry<String, Map<String, List<String>>> repoEntry : snap.packagesByRepository().entrySet()) {
                 String repoName = repoEntry.getKey();
@@ -479,20 +807,19 @@ public class ConanPackagesView extends ViewPart
                     List<String> versions = pkgEntry.getValue();
                     List<ProjectRequirementUsage> usages = workspaceUsages.getOrDefault(pkgName, List.of());
                     PackageWorkspaceStatus status = ConanPackageCatalogService.evaluatePackageWorkspaceStatus(versions, usages);
-                    if (!matchesFilters(repoName, pkgName, versions, status, filter, workspaceOnly, updatesOnly)) {
+                    if (!matchesFilters(repoName, pkgName, versions, status, filter, projectDepsOnly, updatesOnly)) {
                         continue;
                     }
                     Map<String, List<String>> singleRepoMap = Map.of(repoName, versions);
-                    List<VersionNode> versionNodes = buildVersionNodes(pkgName, versions, singleRepoMap, usages);
-                    pkgNodes.add(new PackageNode(pkgName, repoName, versions, status, versionNodes));
+                    pkgNodes.add(new PackageNode(pkgName, repoName, versions, singleRepoMap, status));
+                    visiblePackageCount++;
                 }
-                if (!pkgNodes.isEmpty()) {
+                if (!pkgNodes.isEmpty() || (filter.isEmpty() && !projectDepsOnly && !updatesOnly)) {
                     roots.add(new RepoNode(repoName, pkgNodes));
                 }
             }
         } else {
             Map<String, Map<String, List<String>>> byPkg = snap.packagesByName();
-            // Also include workspace-declared packages that haven't been fetched yet
             Map<String, Map<String, List<String>>> combined = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
             combined.putAll(byPkg);
             for (String wsPkg : workspaceUsages.keySet()) {
@@ -510,19 +837,42 @@ public class ConanPackagesView extends ViewPart
                 String repoSummary = reposForPkg.isEmpty() ? "(not cached)" : String.join(", ", reposForPkg.keySet());
                 List<ProjectRequirementUsage> usages = workspaceUsages.getOrDefault(pkgName, List.of());
                 PackageWorkspaceStatus status = ConanPackageCatalogService.evaluatePackageWorkspaceStatus(sortedVersions, usages);
-                if (!matchesFilters(repoSummary, pkgName, sortedVersions, status, filter, workspaceOnly, updatesOnly)) {
+                if (!matchesFilters(repoSummary, pkgName, sortedVersions, status, filter, projectDepsOnly, updatesOnly)) {
                     continue;
                 }
-                List<VersionNode> versionNodes = buildVersionNodes(pkgName, sortedVersions, reposForPkg, usages);
-                roots.add(new PackageNode(pkgName, repoSummary, sortedVersions, status, versionNodes));
+                roots.add(new PackageNode(pkgName, repoSummary, sortedVersions, reposForPkg, status));
+                visiblePackageCount++;
             }
         }
 
-        treeViewer.setInput(roots);
-        if (groupingMode == GroupingMode.BY_REPOSITORY) {
-            treeViewer.expandToLevel(2);
+        treeViewer.getTree().setRedraw(false);
+        try {
+            treeViewer.setInput(roots);
+            if (groupingMode == GroupingMode.BY_REPOSITORY) {
+                treeViewer.expandToLevel(visiblePackageCount <= 25 ? 2 : 1);
+            }
+        } finally {
+            treeViewer.getTree().setRedraw(true);
         }
-        updateStatusBar();
+        updateStatusBar(visiblePackageCount);
+    }
+
+    public static Map<String, List<ProjectRequirementUsage>> filterUsagesByProject(
+            Map<String, List<ProjectRequirementUsage>> allUsages,
+            String projectName) {
+        if (projectName == null || projectName.isBlank() || allUsages == null) {
+            return allUsages != null ? allUsages : Map.of();
+        }
+        Map<String, List<ProjectRequirementUsage>> filtered = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        for (Map.Entry<String, List<ProjectRequirementUsage>> entry : allUsages.entrySet()) {
+            List<ProjectRequirementUsage> matching = entry.getValue().stream()
+                    .filter(u -> u.project() != null && projectName.equals(u.project().getName()))
+                    .toList();
+            if (!matching.isEmpty()) {
+                filtered.put(entry.getKey(), matching);
+            }
+        }
+        return filtered;
     }
 
     private static boolean matchesFilters(
@@ -531,9 +881,9 @@ public class ConanPackagesView extends ViewPart
             List<String> versions,
             PackageWorkspaceStatus status,
             String filter,
-            boolean workspaceOnly,
+            boolean projectDepsOnly,
             boolean updatesOnly) {
-        if (workspaceOnly && !status.isUsedInWorkspace()) {
+        if (projectDepsOnly && !status.isUsedInWorkspace()) {
             return false;
         }
         if (updatesOnly && (!status.isUsedInWorkspace()
@@ -545,6 +895,13 @@ public class ConanPackagesView extends ViewPart
         }
         if (pkgName.toLowerCase().contains(filter) || repoName.toLowerCase().contains(filter)) {
             return true;
+        }
+        ConanCorePlugin core = ConanCorePlugin.getDefault();
+        if (core != null && core.getPackageCatalogService() != null) {
+            PackageMetadata meta = core.getPackageCatalogService().getSnapshot().getMetadata(pkgName);
+            if (!meta.description().isBlank() && meta.description().toLowerCase().contains(filter)) {
+                return true;
+            }
         }
         for (String v : versions) {
             if (v.toLowerCase().contains(filter)) {
@@ -559,7 +916,7 @@ public class ConanPackagesView extends ViewPart
             List<String> sortedVersions,
             Map<String, List<String>> reposForPkg,
             List<ProjectRequirementUsage> usages) {
-        List<VersionNode> nodes = new ArrayList<>();
+        List<VersionNode> nodes = new ArrayList<>(sortedVersions.size());
         for (String ver : sortedVersions) {
             List<String> providingRepos = new ArrayList<>();
             for (Map.Entry<String, List<String>> re : reposForPkg.entrySet()) {
@@ -655,7 +1012,7 @@ public class ConanPackagesView extends ViewPart
         }
     }
 
-    private void updateStatusBar() {
+    private void updateStatusBar(int visibleEntries) {
         if (statusLabel == null || statusLabel.isDisposed()) {
             return;
         }
@@ -666,23 +1023,38 @@ public class ConanPackagesView extends ViewPart
         ConanPackageCatalogService catalog = core.getPackageCatalogService();
         CatalogSnapshot snap = catalog.getSnapshot();
         int repoCount = snap.packagesByRepository().size();
-        int pkgCount = snap.getAllPackageNames().size();
+        int totalPkgCount = snap.getAllPackageNames().size();
         long ts = catalog.getLastRefreshEpochMs();
         String timeStr = ts <= 0L
-                ? "Never (click 'Refresh Repositories')"
+                ? "Never (click 'Refresh')"
                 : DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
                         .withZone(ZoneId.systemDefault())
                         .format(Instant.ofEpochMilli(ts));
         String schedStr = catalog.isAutoRefreshEnabled()
                 ? "every " + catalog.getRefreshPeriodHours() + "h"
-                : "manual only";
-        statusLabel.setText(pkgCount + " package(s) across " + repoCount + " repository(ies) | Last refresh: "
-                + timeStr + " | Schedule: " + schedStr);
+                : "manual";
+        String scopeStr = projectDepsOnly
+                ? (selectedProjectFilter.isEmpty() ? " | Filter: Project deps" : " | Filter: " + selectedProjectFilter)
+                : "";
+        statusLabel.setText("Showing " + visibleEntries + " of " + totalPkgCount + " package(s) across "
+                + repoCount + " repo(s)" + scopeStr + " | Refreshed: " + timeStr + " | Schedule: " + schedStr);
     }
 
     @Override
     public void onCatalogUpdated(CatalogSnapshot snapshot) {
         Display.getDefault().asyncExec(this::rebuildTree);
+    }
+
+    @Override
+    public void onPackageMetadataUpdated(String packageName, PackageMetadata metadata) {
+        Display.getDefault().asyncExec(() -> {
+            if (treeViewer != null && !treeViewer.getTree().isDisposed()) {
+                treeViewer.refresh(true);
+            }
+            if (packageName != null && packageName.equalsIgnoreCase(activeDetailsPackage)) {
+                updateDetailsForSelection();
+            }
+        });
     }
 
     @Override
@@ -716,6 +1088,9 @@ public class ConanPackagesView extends ViewPart
         }
         if (colorUpToDate != null) {
             colorUpToDate.dispose();
+        }
+        if (boldFont != null) {
+            boldFont.dispose();
         }
         super.dispose();
     }
