@@ -10,6 +10,7 @@ import org.eclipse.cmt.conan.core.preferences.ConanPreferenceConstants;
 import org.eclipse.cmt.conan.core.preferences.ConanPreferenceStore;
 import org.eclipse.cmt.conan.core.target.BuildTarget;
 import org.eclipse.cmt.conan.core.toolchain.CMakeGeneratorKind;
+import org.eclipse.cmt.conan.core.toolchain.ConanBuildMode;
 import org.eclipse.cmt.conan.core.updates.ConanPackageCatalogService;
 import org.eclipse.core.runtime.Status;
 import org.eclipse.core.runtime.jobs.Job;
@@ -35,6 +36,7 @@ import org.eclipse.ui.IWorkbenchPreferencePage;
 public class ConanMainPreferencePage extends PreferencePage implements IWorkbenchPreferencePage {
 
     private Text conanHomeText;
+    private Combo buildModeCombo;
     private Combo buildPolicyCombo;
     private Text outputFolderText;
     private Text hostProfileText;
@@ -104,6 +106,17 @@ public class ConanMainPreferencePage extends PreferencePage implements IWorkbenc
         buildProfileText.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 2, 1));
         buildProfileText.setText(prefs.get(ConanPreferenceConstants.PREF_DEFAULT_BUILD_PROFILE,
                 ConanPreferenceConstants.DEFAULT_PROFILE));
+
+        new Label(container, SWT.NONE).setText("Default Build Mode (Ctrl-B):");
+        buildModeCombo = new Combo(container, SWT.DROP_DOWN | SWT.READ_ONLY);
+        buildModeCombo.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 2, 1));
+        for (ConanBuildMode mode : ConanBuildMode.values()) {
+            buildModeCombo.add(mode.getDisplayName());
+        }
+        ConanBuildMode savedMode = ConanBuildMode.fromString(prefs.get(
+                ConanPreferenceConstants.PREF_DEFAULT_BUILD_MODE,
+                ConanPreferenceConstants.DEFAULT_BUILD_MODE));
+        buildModeCombo.setText(savedMode.getDisplayName());
 
         new Label(container, SWT.NONE).setText("Default Build Policy (--build):");
         buildPolicyCombo = new Combo(container, SWT.DROP_DOWN);
@@ -241,6 +254,7 @@ public class ConanMainPreferencePage extends PreferencePage implements IWorkbenc
         conanHomeText.setText("");
         hostProfileText.setText(ConanPreferenceConstants.DEFAULT_PROFILE);
         buildProfileText.setText(ConanPreferenceConstants.DEFAULT_PROFILE);
+        buildModeCombo.setText(ConanBuildMode.CONAN_BUILD.getDisplayName());
         buildPolicyCombo.setText(ConanPreferenceConstants.DEFAULT_BUILD_POLICY);
         outputFolderText.setText(ConanPreferenceConstants.DEFAULT_OUTPUT_FOLDER);
         extraArgsText.setText("");
@@ -263,6 +277,8 @@ public class ConanMainPreferencePage extends PreferencePage implements IWorkbenc
         prefs.put(ConanPreferenceConstants.PREF_CONAN_HOME, conanHomeText.getText().trim());
         prefs.put(ConanPreferenceConstants.PREF_DEFAULT_HOST_PROFILE, hostProfileText.getText().trim());
         prefs.put(ConanPreferenceConstants.PREF_DEFAULT_BUILD_PROFILE, buildProfileText.getText().trim());
+        prefs.put(ConanPreferenceConstants.PREF_DEFAULT_BUILD_MODE,
+                ConanBuildMode.fromString(buildModeCombo.getText()).getId());
         prefs.put(ConanPreferenceConstants.PREF_DEFAULT_BUILD_POLICY, buildPolicyCombo.getText().trim());
         prefs.put(ConanPreferenceConstants.PREF_DEFAULT_OUTPUT_FOLDER, outputFolderText.getText().trim());
         prefs.put(ConanPreferenceConstants.PREF_EXTRA_ARGS, extraArgsText.getText().trim());

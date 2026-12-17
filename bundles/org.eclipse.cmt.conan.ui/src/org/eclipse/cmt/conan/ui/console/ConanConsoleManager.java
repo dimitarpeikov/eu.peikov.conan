@@ -103,8 +103,13 @@ public class ConanConsoleManager implements IConanOutputListener {
             return;
         }
         Severity severity = classifySeverity(line, isError);
+        boolean autoReveal = line.startsWith("[Conan Builder] === Workspace/Project Build:")
+                || line.startsWith("[Conan Builder] === Full Build:");
         display.asyncExec(() -> {
-            getOrCreateConsole();
+            MessageConsole mc = getOrCreateConsole();
+            if (autoReveal) {
+                ConsolePlugin.getDefault().getConsoleManager().showConsoleView(mc);
+            }
             MessageConsoleStream stream = switch (severity) {
                 case ERROR -> errorStream;
                 case WARNING -> warningStream;

@@ -13,6 +13,7 @@ import org.eclipse.cmt.conan.core.profile.ConanProfile;
 import org.eclipse.cmt.conan.core.target.BuildTarget;
 import org.eclipse.cmt.conan.core.toolchain.CMakeGeneratorKind;
 import org.eclipse.cmt.conan.core.toolchain.CompilerKind;
+import org.eclipse.cmt.conan.core.toolchain.ConanBuildMode;
 import org.eclipse.cmt.conan.core.toolchain.ToolchainConfig;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.runtime.Adapters;
@@ -42,6 +43,7 @@ public class ConanProjectPropertyPage extends PropertyPage {
     private Combo envCombo;
     private Combo hostProfileCombo;
     private Combo buildProfileCombo;
+    private Combo buildModeCombo;
     private Combo buildPolicyCombo;
     private Text outputFolderText;
     private Text extraArgsText;
@@ -162,6 +164,14 @@ public class ConanProjectPropertyPage extends PropertyPage {
         buildProfileCombo = new Combo(settingsComposite, SWT.DROP_DOWN);
         buildProfileCombo.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
         populateProfiles(buildProfileCombo, cfg.buildProfile());
+
+        new Label(settingsComposite, SWT.NONE).setText("Build Mode (Ctrl-B / Project Build):");
+        buildModeCombo = new Combo(settingsComposite, SWT.DROP_DOWN | SWT.READ_ONLY);
+        buildModeCombo.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+        for (ConanBuildMode mode : ConanBuildMode.values()) {
+            buildModeCombo.add(mode.getDisplayName());
+        }
+        buildModeCombo.setText((cfg.buildMode() != null ? cfg.buildMode() : ConanBuildMode.CONAN_BUILD).getDisplayName());
 
         new Label(settingsComposite, SWT.NONE).setText("Build Policy (--build):");
         buildPolicyCombo = new Combo(settingsComposite, SWT.DROP_DOWN);
@@ -323,7 +333,8 @@ public class ConanProjectPropertyPage extends PropertyPage {
                 useProjectRemotes,
                 targetId,
                 remoteDirText.getText().trim(),
-                readToolchainFromUi()));
+                readToolchainFromUi(),
+                ConanBuildMode.fromString(buildModeCombo.getText())));
 
         ConanCorePlugin.getDefault().getWorkspaceManager().refreshLight();
         return true;

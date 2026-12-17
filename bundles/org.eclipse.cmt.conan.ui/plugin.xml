@@ -220,6 +220,10 @@
             name="Run Conan Install"
             categoryId="org.eclipse.cmt.conan.ui.commands.category"/>
       <command
+            id="org.eclipse.cmt.conan.ui.commands.runConanBuild"
+            name="Run Conan Build (conan build .)"
+            categoryId="org.eclipse.cmt.conan.ui.commands.category"/>
+      <command
             id="org.eclipse.cmt.conan.ui.commands.runCmakeBuild"
             name="Build with CMake + Ninja (Local / SSH)"
             categoryId="org.eclipse.cmt.conan.ui.commands.category"/>
@@ -271,6 +275,9 @@
             commandId="org.eclipse.cmt.conan.ui.commands.runInstall"
             class="org.eclipse.cmt.conan.ui.handlers.RunConanInstallHandler"/>
       <handler
+            commandId="org.eclipse.cmt.conan.ui.commands.runConanBuild"
+            class="org.eclipse.cmt.conan.ui.handlers.RunConanBuildHandler"/>
+      <handler
             commandId="org.eclipse.cmt.conan.ui.commands.runCmakeBuild"
             class="org.eclipse.cmt.conan.ui.handlers.RunCmakeBuildHandler"/>
       <handler
@@ -320,6 +327,11 @@
                   commandId="org.eclipse.cmt.conan.ui.commands.runInstall"
                   label="Conan Install"
                   tooltip="Run Conan Install on Selected Project"
+                  style="push"/>
+            <command
+                  commandId="org.eclipse.cmt.conan.ui.commands.runConanBuild"
+                  label="Conan Build"
+                  tooltip="Run Conan Build (conan build .) on Selected Project"
                   style="push"/>
             <command
                   commandId="org.eclipse.cmt.conan.ui.commands.runCmakeBuild"
@@ -378,6 +390,7 @@
             <command commandId="org.eclipse.cmt.conan.ui.commands.toggleConan" label="Enable / Disable Conan Feature"/>
             <separator name="actions" visible="true"/>
             <command commandId="org.eclipse.cmt.conan.ui.commands.runInstall" label="Run Conan Install"/>
+            <command commandId="org.eclipse.cmt.conan.ui.commands.runConanBuild" label="Run Conan Build (conan build .)"/>
             <command commandId="org.eclipse.cmt.conan.ui.commands.runCmakeBuild" label="Build with CMake + Ninja (Local / SSH)"/>
             <separator name="testing" visible="true"/>
             <command commandId="org.eclipse.cmt.conan.ui.commands.runTestPackage" label="Run Conan test_package (conan create)"/>
