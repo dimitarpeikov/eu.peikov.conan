@@ -12,7 +12,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
+import org.eclipse.cmt.conan.builder.ConanIncrementalBuilder;
 import org.eclipse.cmt.conan.builder.ConanNatureHelper;
+import org.eclipse.cmt.conan.core.cli.ConanCliService;
 import org.eclipse.cmt.conan.core.cli.ConanInstallOptions;
 import org.eclipse.cmt.conan.core.cli.ConanNewTemplate;
 import org.eclipse.cmt.conan.core.extensions.ConanExtensionRegistry;
@@ -38,6 +40,7 @@ import org.eclipse.cmt.conan.core.toolchain.CMakeGeneratorKind;
 import org.eclipse.cmt.conan.core.toolchain.CMakeNinjaBuildService;
 import org.eclipse.cmt.conan.core.toolchain.CompilerDiagnosticParser;
 import org.eclipse.cmt.conan.core.toolchain.CompilerKind;
+import org.eclipse.cmt.conan.core.toolchain.ConanBuildMode;
 import org.eclipse.cmt.conan.core.toolchain.ToolchainConfig;
 import org.eclipse.cmt.conan.core.updates.ConanPackageCatalogService;
 import org.eclipse.cmt.conan.core.updates.ConanPackageUpdate;
@@ -49,6 +52,7 @@ import org.eclipse.cmt.conan.editors.quickfix.ConanQuickAssistProcessor;
 import org.eclipse.cmt.conan.editors.quickfix.ConanRecipeValidator;
 import org.eclipse.cmt.conan.editors.syntax.ConanColorManager;
 import org.eclipse.cmt.conan.launch.gdb.RemoteGdbCommandBuilder;
+import org.eclipse.core.resources.IncrementalProjectBuilder;
 import org.eclipse.swt.graphics.RGB;
 import org.junit.jupiter.api.Test;
 
@@ -964,6 +968,149 @@ class ConanCoreTest {
             assertEquals(List.of("logging", "header-only"), roundTripped.getMetadata("spdlog").topics());
         } finally {
             deleteRecursively(tempConanHome);
+        }
+    }
+
+    @Test
+    void determinesBuildPlanForWorkspaceProjectAndAutoBuilds() {
+        // Explicit Workspace Build (Ctrl-B) / Project Build (INCREMENTAL_BUILD) with EMPTY delta:
+        // conanfile.py with def build(self) in CONAN_BUILD mode always runs `conan build .`
+        var pyEmptyDelta = ConanIncrementalBuilder.determineBuildPlan(
+                IncrementalProjectBuilder.INCREMENTAL_BUILD,
+                true, true, ConanBuildMode.CONAN_BUILD,
+                false, false, false,
+                true, true, true, true, false);
+        assertTrue(pyEmptyDelta.runConanBuild());
+        assertFalse(pyEmptyDelta.runConanInstall());
+        assertFalse(pyEmptyDelta.runCmakeBuild());
+
+        // conanfile.py WITHOUT def build(self) + CMakeLists.txt falls back to install + CMake/Ninja
+        var consumerPyNoToolchain = ConanIncrementalBuilder.determineBuildPlan(
+                IncrementalProjectBuilder.INCREMENTAL_BUILD,
+                true, true, ConanBuildMode.CONAN_BUILD,
+                false, false, false,
+                true, false, true, false, false);
+        assertFalse(consumerPyNoToolchain.runConanBuild());
+        assertTrue(consumerPyNoToolchain.runConanInstall());
+        assertTrue(consumerPyNoToolchain.runCmakeBuild());
+
+        // conanfile.txt with toolchain already present and empty delta: fast CMake/Ninja build, never no-op
+        var txtEmptyDeltaReady = ConanIncrementalBuilder.determineBuildPlan(
+                IncrementalProjectBuilder.INCREMENTAL_BUILD,
+                true, true, ConanBuildMode.CONAN_BUILD,
+                false, false, false,
+                false, false, true, true, false);
+        assertFalse(txtEmptyDeltaReady.runConanBuild());
+        assertFalse(txtEmptyDeltaReady.runConanInstall());
+        assertTrue(txtEmptyDeltaReady.runCmakeBuild());
+
+        // conanfile.txt with previous error markers and empty delta: re-runs install + CMake/Ninja
+        var txtRetryAfterError = ConanIncrementalBuilder.determineBuildPlan(
+                IncrementalProjectBuilder.INCREMENTAL_BUILD,
+                true, true, ConanBuildMode.CMAKE_NINJA,
+                false, false, false,
+                false, false, true, true, true);
+        assertTrue(txtRetryAfterError.runConanInstall());
+        assertTrue(txtRetryAfterError.runCmakeBuild());
+
+        // conanfile.txt when CMake build is disabled: still runs conan install on Ctrl-B / Build Project
+        var txtInstallOnly = ConanIncrementalBuilder.determineBuildPlan(
+                IncrementalProjectBuilder.INCREMENTAL_BUILD,
+                true, false, ConanBuildMode.CMAKE_NINJA,
+                false, false, false,
+                false, false, true, true, false);
+        assertTrue(txtInstallOnly.runConanInstall());
+        assertFalse(txtInstallOnly.runCmakeBuild());
+
+        // Non-CMake conanfile.py (e.g. Meson/Autotools/Bazel) in CMAKE_NINJA mode falls back to `conan build .`
+        var mesonRecipe = ConanIncrementalBuilder.determineBuildPlan(
+                IncrementalProjectBuilder.INCREMENTAL_BUILD,
+                true, true, ConanBuildMode.CMAKE_NINJA,
+                false, false, false,
+                true, true, false, false, false);
+        assertTrue(mesonRecipe.runConanBuild());
+
+        // AUTO_BUILD with empty delta (e.g. edit in another project) must be a no-op
+        var autoEmpty = ConanIncrementalBuilder.determineBuildPlan(
+                IncrementalProjectBuilder.AUTO_BUILD,
+                true, true, ConanBuildMode.CONAN_BUILD,
+                false, false, false,
+                true, true, true, true, false);
+        assertTrue(autoEmpty.isNoOp());
+
+        // AUTO_BUILD with autoInstall=false must be a no-op even when recipe changes
+        var autoDisabled = ConanIncrementalBuilder.determineBuildPlan(
+                IncrementalProjectBuilder.AUTO_BUILD,
+                false, true, ConanBuildMode.CONAN_BUILD,
+                true, true, false,
+                true, true, true, true, false);
+        assertTrue(autoDisabled.isNoOp());
+
+        // AUTO_BUILD with C++ source change triggers `conan build .` in CONAN_BUILD mode
+        var autoSourceEdit = ConanIncrementalBuilder.determineBuildPlan(
+                IncrementalProjectBuilder.AUTO_BUILD,
+                true, true, ConanBuildMode.CONAN_BUILD,
+                true, false, true,
+                true, true, true, true, false);
+        assertTrue(autoSourceEdit.runConanBuild());
+
+        // FULL_BUILD (e.g. after Clean) always triggers full install + CMake or `conan build .`
+        var fullCmake = ConanIncrementalBuilder.determineBuildPlan(
+                IncrementalProjectBuilder.FULL_BUILD,
+                false, true, ConanBuildMode.CMAKE_NINJA,
+                false, false, false,
+                true, true, true, true, false);
+        assertFalse(fullCmake.runConanBuild());
+        assertTrue(fullCmake.runConanInstall());
+        assertTrue(fullCmake.runCmakeBuild());
+    }
+
+    @Test
+    void buildsConanBuildArgsDetectsBuildMethodAndValidatesCleanDirectory() throws Exception {
+        String withBuild = """
+                from conan import ConanFile
+                from conan.tools.cmake import CMake, cmake_layout
+                class Demo(ConanFile):
+                    def layout(self):
+                        cmake_layout(self)
+                    def build(self):
+                        CMake(self).build()
+                """;
+        String commentedBuild = """
+                from conan import ConanFile
+                class Demo(ConanFile):
+                    # def build(self):
+                    pass
+                """;
+        assertTrue(ConanRecipeParser.hasBuildMethod(withBuild));
+        assertFalse(ConanRecipeParser.hasBuildMethod(commentedBuild));
+
+        Path tempProj = Files.createTempDirectory("cmt-conan-build-args");
+        try {
+            Files.writeString(tempProj.resolve("conanfile.py"), withBuild);
+            assertTrue(ConanRecipeParser.hasBuildMethod(tempProj));
+
+            ConanInstallOptions defaultOut = new ConanInstallOptions("build", "default", "default", "missing", "");
+            List<String> layoutArgs = ConanCliService.buildConanBuildArgs(tempProj, defaultOut);
+            assertEquals("build", layoutArgs.get(0));
+            assertEquals(".", layoutArgs.get(1));
+            assertFalse(layoutArgs.stream().anyMatch(a -> a.startsWith("--output-folder=")));
+
+            ConanInstallOptions customOut = new ConanInstallOptions("out/linux", "default", "default", "missing", "");
+            List<String> customArgs = ConanCliService.buildConanBuildArgs(tempProj, customOut);
+            assertTrue(customArgs.contains("--output-folder=out/linux"));
+
+            // Safe clean directory resolution
+            assertEquals(tempProj.toAbsolutePath().normalize().resolve("build"),
+                    ConanIncrementalBuilder.resolveCleanableBuildDirectory(tempProj, "build").orElseThrow());
+            assertEquals(tempProj.toAbsolutePath().normalize().resolve("out/debug"),
+                    ConanIncrementalBuilder.resolveCleanableBuildDirectory(tempProj, "./out/debug/").orElseThrow());
+            assertTrue(ConanIncrementalBuilder.resolveCleanableBuildDirectory(tempProj, ".").isEmpty());
+            assertTrue(ConanIncrementalBuilder.resolveCleanableBuildDirectory(tempProj, "").isEmpty());
+            assertTrue(ConanIncrementalBuilder.resolveCleanableBuildDirectory(tempProj, "../escape").isEmpty());
+            assertTrue(ConanIncrementalBuilder.resolveCleanableBuildDirectory(tempProj, "/tmp/other").isEmpty());
+        } finally {
+            deleteRecursively(tempProj);
         }
     }
 

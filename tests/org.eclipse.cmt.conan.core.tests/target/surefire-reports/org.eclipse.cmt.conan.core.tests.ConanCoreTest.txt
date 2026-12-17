@@ -1,25 +1,27 @@
 -------------------------------------------------------------------------------
 Test set: org.eclipse.cmt.conan.core.tests.ConanCoreTest
 -------------------------------------------------------------------------------
-Tests run: 21, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.466 s -- in org.eclipse.cmt.conan.core.tests.ConanCoreTest
-org.eclipse.cmt.conan.core.tests.ConanCoreTest.supportsNexusAndLocalRegistryPresetsAuthEnvAndUploadCommands -- Time elapsed: 0.081 s
-org.eclipse.cmt.conan.core.tests.ConanCoreTest.buildsSshAndRsyncCommandsAndRoundTripsTargets -- Time elapsed: 0.024 s
-org.eclipse.cmt.conan.core.tests.ConanCoreTest.parsesCatalogGroupsByRepoAndPackageAndSchedulesRefresh -- Time elapsed: 0.036 s
-org.eclipse.cmt.conan.core.tests.ConanCoreTest.generatesNinjaGccClangProfilesAndParsesDiagnostics -- Time elapsed: 0.009 s
-org.eclipse.cmt.conan.core.tests.ConanCoreTest.patchesConanNewPlaceholderIncludesForKnownDependenciesAndResolvesTemplateIds -- Time elapsed: 0.023 s
-org.eclipse.cmt.conan.core.tests.ConanCoreTest.parsesPersistsAndScansPackageDescriptionsAndMetadata -- Time elapsed: 0.018 s
-org.eclipse.cmt.conan.core.tests.ConanCoreTest.buildsRemoteRunGdbServerTunnelScpAndGdbInit -- Time elapsed: 0.009 s
-org.eclipse.cmt.conan.core.tests.ConanCoreTest.buildsConanNewArgsForAllTemplatesAndCustomDefines -- Time elapsed: 0.005 s
-org.eclipse.cmt.conan.core.tests.ConanCoreTest.avoidsNestedBuildBuildGeneratorsWhenRecipeDefinesLayout -- Time elapsed: 0.025 s
-org.eclipse.cmt.conan.core.tests.ConanCoreTest.parsesEvaluatesAndProposesConanVersionRanges -- Time elapsed: 0.009 s
-org.eclipse.cmt.conan.core.tests.ConanCoreTest.parsesConan2GraphAndListJson -- Time elapsed: 0.005 s
-org.eclipse.cmt.conan.core.tests.ConanCoreTest.doesNotLeakFmtVersionsIntoGtestOrBenchmarkSupport -- Time elapsed: 0.019 s
-org.eclipse.cmt.conan.core.tests.ConanCoreTest.prefersConanfilePyForDefaultProjectScaffoldingAndSnippets -- Time elapsed: 0.008 s
-org.eclipse.cmt.conan.core.tests.ConanCoreTest.adaptsEditorColorsForDarkThemeAndBuildsConanTestArgs -- Time elapsed: 0.008 s
-org.eclipse.cmt.conan.core.tests.ConanCoreTest.parsesConanfilePy -- Time elapsed: 0.004 s
-org.eclipse.cmt.conan.core.tests.ConanCoreTest.extractsPythonDependencyContextAndEvaluatesRangeUpdatesInConanfilePy -- Time elapsed: 0.014 s
-org.eclipse.cmt.conan.core.tests.ConanCoreTest.checksAndRewritesTestPackageSubprojectDependencyUpdates -- Time elapsed: 0.008 s
-org.eclipse.cmt.conan.core.tests.ConanCoreTest.parsesConanJsonAndRoundTripsRemotes -- Time elapsed: 0.004 s
-org.eclipse.cmt.conan.core.tests.ConanCoreTest.parsesConanfileTxtAndRewritesVersion -- Time elapsed: 0.003 s
-org.eclipse.cmt.conan.core.tests.ConanCoreTest.comparesSemVerAndValidatesLegacyConanRecipes -- Time elapsed: 0.007 s
-org.eclipse.cmt.conan.core.tests.ConanCoreTest.parsesGTestGMockAndGoogleBenchmarkAndScaffoldsTestPackage -- Time elapsed: 0.010 s
+Tests run: 23, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.391 s -- in org.eclipse.cmt.conan.core.tests.ConanCoreTest
+org.eclipse.cmt.conan.core.tests.ConanCoreTest.buildsConanBuildArgsDetectsBuildMethodAndValidatesCleanDirectory -- Time elapsed: 0.095 s
+org.eclipse.cmt.conan.core.tests.ConanCoreTest.supportsNexusAndLocalRegistryPresetsAuthEnvAndUploadCommands -- Time elapsed: 0.024 s
+org.eclipse.cmt.conan.core.tests.ConanCoreTest.buildsSshAndRsyncCommandsAndRoundTripsTargets -- Time elapsed: 0.006 s
+org.eclipse.cmt.conan.core.tests.ConanCoreTest.parsesCatalogGroupsByRepoAndPackageAndSchedulesRefresh -- Time elapsed: 0.026 s
+org.eclipse.cmt.conan.core.tests.ConanCoreTest.generatesNinjaGccClangProfilesAndParsesDiagnostics -- Time elapsed: 0.006 s
+org.eclipse.cmt.conan.core.tests.ConanCoreTest.patchesConanNewPlaceholderIncludesForKnownDependenciesAndResolvesTemplateIds -- Time elapsed: 0.016 s
+org.eclipse.cmt.conan.core.tests.ConanCoreTest.parsesPersistsAndScansPackageDescriptionsAndMetadata -- Time elapsed: 0.011 s
+org.eclipse.cmt.conan.core.tests.ConanCoreTest.determinesBuildPlanForWorkspaceProjectAndAutoBuilds -- Time elapsed: 0.003 s
+org.eclipse.cmt.conan.core.tests.ConanCoreTest.buildsRemoteRunGdbServerTunnelScpAndGdbInit -- Time elapsed: 0.006 s
+org.eclipse.cmt.conan.core.tests.ConanCoreTest.buildsConanNewArgsForAllTemplatesAndCustomDefines -- Time elapsed: 0.004 s
+org.eclipse.cmt.conan.core.tests.ConanCoreTest.avoidsNestedBuildBuildGeneratorsWhenRecipeDefinesLayout -- Time elapsed: 0.015 s
+org.eclipse.cmt.conan.core.tests.ConanCoreTest.parsesEvaluatesAndProposesConanVersionRanges -- Time elapsed: 0.005 s
+org.eclipse.cmt.conan.core.tests.ConanCoreTest.parsesConan2GraphAndListJson -- Time elapsed: 0.004 s
+org.eclipse.cmt.conan.core.tests.ConanCoreTest.doesNotLeakFmtVersionsIntoGtestOrBenchmarkSupport -- Time elapsed: 0.013 s
+org.eclipse.cmt.conan.core.tests.ConanCoreTest.prefersConanfilePyForDefaultProjectScaffoldingAndSnippets -- Time elapsed: 0.004 s
+org.eclipse.cmt.conan.core.tests.ConanCoreTest.adaptsEditorColorsForDarkThemeAndBuildsConanTestArgs -- Time elapsed: 0.004 s
+org.eclipse.cmt.conan.core.tests.ConanCoreTest.parsesConanfilePy -- Time elapsed: 0.002 s
+org.eclipse.cmt.conan.core.tests.ConanCoreTest.extractsPythonDependencyContextAndEvaluatesRangeUpdatesInConanfilePy -- Time elapsed: 0.007 s
+org.eclipse.cmt.conan.core.tests.ConanCoreTest.checksAndRewritesTestPackageSubprojectDependencyUpdates -- Time elapsed: 0.007 s
+org.eclipse.cmt.conan.core.tests.ConanCoreTest.parsesConanJsonAndRoundTripsRemotes -- Time elapsed: 0.003 s
+org.eclipse.cmt.conan.core.tests.ConanCoreTest.parsesConanfileTxtAndRewritesVersion -- Time elapsed: 0.002 s
+org.eclipse.cmt.conan.core.tests.ConanCoreTest.comparesSemVerAndValidatesLegacyConanRecipes -- Time elapsed: 0.005 s
+org.eclipse.cmt.conan.core.tests.ConanCoreTest.parsesGTestGMockAndGoogleBenchmarkAndScaffoldsTestPackage -- Time elapsed: 0.008 s
