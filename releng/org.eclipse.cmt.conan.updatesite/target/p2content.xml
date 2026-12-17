@@ -31,8 +31,8 @@
       <provided namespace='java.package' name='org.w3c.dom.events' version='0.0.0'/>
       <provided namespace='java.package' name='javax.swing.plaf' version='0.0.0'/>
       <provided namespace='java.package' name='javax.swing.text.html' version='0.0.0'/>
-      <provided namespace='java.package' name='java.lang.foreign' version='0.0.0'/>
       <provided namespace='java.package' name='java.awt.datatransfer' version='0.0.0'/>
+      <provided namespace='java.package' name='java.lang.foreign' version='0.0.0'/>
       <provided namespace='java.package' name='com.sun.jdi.event' version='0.0.0'/>
       <provided namespace='java.package' name='jdk.dynalink' version='0.0.0'/>
       <provided namespace='java.package' name='javax.swing.plaf.metal' version='0.0.0'/>
@@ -44,8 +44,8 @@
       <provided namespace='java.package' name='javax.security.auth.x500' version='0.0.0'/>
       <provided namespace='java.package' name='java.util.stream' version='0.0.0'/>
       <provided namespace='java.package' name='jdk.jshell.spi' version='0.0.0'/>
-      <provided namespace='java.package' name='javax.lang.model' version='0.0.0'/>
       <provided namespace='java.package' name='java.lang.classfile' version='0.0.0'/>
+      <provided namespace='java.package' name='javax.lang.model' version='0.0.0'/>
       <provided namespace='java.package' name='java.lang.annotation' version='0.0.0'/>
       <provided namespace='java.package' name='jdk.jfr' version='0.0.0'/>
       <provided namespace='java.package' name='javax.imageio.spi' version='0.0.0'/>
@@ -55,15 +55,15 @@
       <provided namespace='java.package' name='javax.security.auth' version='0.0.0'/>
       <provided namespace='java.package' name='java.math' version='0.0.0'/>
       <provided namespace='java.package' name='org.w3c.dom' version='0.0.0'/>
-      <provided namespace='java.package' name='java.awt.geom' version='0.0.0'/>
       <provided namespace='java.package' name='javax.transaction.xa' version='0.0.0'/>
+      <provided namespace='java.package' name='java.awt.geom' version='0.0.0'/>
       <provided namespace='java.package' name='javax.xml.transform.stax' version='0.0.0'/>
       <provided namespace='java.package' name='org.w3c.dom.traversal' version='0.0.0'/>
       <provided namespace='java.package' name='java.awt' version='0.0.0'/>
       <provided namespace='java.package' name='jdk.swing.interop' version='0.0.0'/>
       <provided namespace='java.package' name='java.text' version='0.0.0'/>
-      <provided namespace='java.package' name='com.sun.management' version='0.0.0'/>
       <provided namespace='java.package' name='javax.swing.undo' version='0.0.0'/>
+      <provided namespace='java.package' name='com.sun.management' version='0.0.0'/>
       <provided namespace='java.package' name='javax.xml.transform.stream' version='0.0.0'/>
       <provided namespace='java.package' name='javax.xml.datatype' version='0.0.0'/>
       <provided namespace='java.package' name='javax.print' version='0.0.0'/>
@@ -75,8 +75,8 @@
       <provided namespace='java.package' name='java.beans' version='0.0.0'/>
       <provided namespace='java.package' name='javax.sql' version='0.0.0'/>
       <provided namespace='java.package' name='javax.print.event' version='0.0.0'/>
-      <provided namespace='java.package' name='java.util.prefs' version='0.0.0'/>
       <provided namespace='java.package' name='javax.imageio.metadata' version='0.0.0'/>
+      <provided namespace='java.package' name='java.util.prefs' version='0.0.0'/>
       <provided namespace='java.package' name='java.net' version='0.0.0'/>
       <provided namespace='java.package' name='javax.naming.spi' version='0.0.0'/>
       <provided namespace='java.package' name='javax.imageio.plugins.bmp' version='0.0.0'/>
@@ -91,10 +91,10 @@
       <provided namespace='java.package' name='javax.swing.plaf.synth' version='0.0.0'/>
       <provided namespace='java.package' name='javax.swing.plaf.basic' version='0.0.0'/>
       <provided namespace='java.package' name='javax.swing.tree' version='0.0.0'/>
-      <provided namespace='java.package' name='java.util.function' version='0.0.0'/>
       <provided namespace='java.package' name='javax.net' version='0.0.0'/>
-      <provided namespace='java.package' name='jdk.dynalink.linker' version='0.0.0'/>
+      <provided namespace='java.package' name='java.util.function' version='0.0.0'/>
       <provided namespace='java.package' name='java.awt.image.renderable' version='0.0.0'/>
+      <provided namespace='java.package' name='jdk.dynalink.linker' version='0.0.0'/>
       <provided namespace='java.package' name='com.sun.nio.file' version='0.0.0'/>
       <provided namespace='java.package' name='org.w3c.dom.ls' version='0.0.0'/>
       <provided namespace='java.package' name='javax.smartcardio' version='0.0.0'/>
@@ -119,24 +119,24 @@
       <provided namespace='java.package' name='java.awt.color' version='0.0.0'/>
       <provided namespace='java.package' name='javax.swing.text.rtf' version='0.0.0'/>
       <provided namespace='java.package' name='jdk.javadoc.doclet' version='0.0.0'/>
-      <provided namespace='java.package' name='javax.xml.crypto' version='0.0.0'/>
       <provided namespace='java.package' name='java.awt.print' version='0.0.0'/>
+      <provided namespace='java.package' name='javax.xml.crypto' version='0.0.0'/>
       <provided namespace='java.package' name='javax.swing.plaf.multi' version='0.0.0'/>
       <provided namespace='java.package' name='javax.imageio.event' version='0.0.0'/>
       <provided namespace='java.package' name='java.nio.channels.spi' version='0.0.0'/>
       <provided namespace='java.package' name='javax.net.ssl' version='0.0.0'/>
       <provided namespace='java.package' name='javax.xml.stream.events' version='0.0.0'/>
       <provided namespace='java.package' name='java.rmi.registry' version='0.0.0'/>
-      <provided namespace='java.package' name='com.sun.java.accessibility.util' version='0.0.0'/>
       <provided namespace='java.package' name='javax.print.attribute' version='0.0.0'/>
+      <provided namespace='java.package' name='com.sun.java.accessibility.util' version='0.0.0'/>
       <provided namespace='java.package' name='javax.swing' version='0.0.0'/>
       <provided namespace='java.package' name='java.nio.file.attribute' version='0.0.0'/>
       <provided namespace='java.package' name='jdk.management.jfr' version='0.0.0'/>
       <provided namespace='java.package' name='java.lang.constant' version='0.0.0'/>
       <provided namespace='java.package' name='java.nio' version='0.0.0'/>
       <provided namespace='java.package' name='com.sun.jdi.request' version='0.0.0'/>
-      <provided namespace='java.package' name='java.lang.ref' version='0.0.0'/>
       <provided namespace='java.package' name='java.lang.instrument' version='0.0.0'/>
+      <provided namespace='java.package' name='java.lang.ref' version='0.0.0'/>
       <provided namespace='java.package' name='java.util.regex' version='0.0.0'/>
       <provided namespace='java.package' name='org.ietf.jgss' version='0.0.0'/>
       <provided namespace='java.package' name='javax.sound.midi.spi' version='0.0.0'/>
@@ -145,8 +145,8 @@
       <provided namespace='java.package' name='java.lang.reflect' version='0.0.0'/>
       <provided namespace='java.package' name='java.security' version='0.0.0'/>
       <provided namespace='java.package' name='org.xml.sax.helpers' version='0.0.0'/>
-      <provided namespace='java.package' name='jdk.jshell' version='0.0.0'/>
       <provided namespace='java.package' name='com.sun.tools.attach' version='0.0.0'/>
+      <provided namespace='java.package' name='jdk.jshell' version='0.0.0'/>
       <provided namespace='java.package' name='javax.naming.ldap.spi' version='0.0.0'/>
       <provided namespace='java.package' name='javax.print.attribute.standard' version='0.0.0'/>
       <provided namespace='java.package' name='jdk.jshell.tool' version='0.0.0'/>
@@ -156,12 +156,12 @@
       <provided namespace='java.package' name='jdk.security.jarsigner' version='0.0.0'/>
       <provided namespace='java.package' name='com.sun.security.auth' version='0.0.0'/>
       <provided namespace='java.package' name='javax.security.auth.kerberos' version='0.0.0'/>
-      <provided namespace='java.package' name='javax.crypto' version='0.0.0'/>
       <provided namespace='java.package' name='java.sql' version='0.0.0'/>
+      <provided namespace='java.package' name='javax.crypto' version='0.0.0'/>
       <provided namespace='java.package' name='java.util' version='0.0.0'/>
       <provided namespace='java.package' name='java.lang.classfile.constantpool' version='0.0.0'/>
-      <provided namespace='java.package' name='java.nio.channels' version='0.0.0'/>
       <provided namespace='java.package' name='java.time.temporal' version='0.0.0'/>
+      <provided namespace='java.package' name='java.nio.channels' version='0.0.0'/>
       <provided namespace='java.package' name='org.w3c.dom.stylesheets' version='0.0.0'/>
       <provided namespace='java.package' name='java.nio.charset' version='0.0.0'/>
       <provided namespace='java.package' name='javax.sound.midi' version='0.0.0'/>
@@ -182,8 +182,8 @@
       <provided namespace='java.package' name='com.sun.jdi' version='0.0.0'/>
       <provided namespace='java.package' name='com.sun.security.jgss' version='0.0.0'/>
       <provided namespace='java.package' name='java.nio.charset.spi' version='0.0.0'/>
-      <provided namespace='java.package' name='java.util.spi' version='0.0.0'/>
       <provided namespace='java.package' name='java.text.spi' version='0.0.0'/>
+      <provided namespace='java.package' name='java.util.spi' version='0.0.0'/>
       <provided namespace='java.package' name='javax.management.timer' version='0.0.0'/>
       <provided namespace='java.package' name='java.security.spec' version='0.0.0'/>
       <provided namespace='java.package' name='java.nio.file.spi' version='0.0.0'/>
@@ -211,8 +211,8 @@
       <provided namespace='java.package' name='javax.imageio.plugins.tiff' version='0.0.0'/>
       <provided namespace='java.package' name='org.xml.sax.ext' version='0.0.0'/>
       <provided namespace='java.package' name='sun.reflect' version='0.0.0'/>
-      <provided namespace='java.package' name='javax.lang.model.util' version='0.0.0'/>
       <provided namespace='java.package' name='java.lang.classfile.instruction' version='0.0.0'/>
+      <provided namespace='java.package' name='javax.lang.model.util' version='0.0.0'/>
       <provided namespace='java.package' name='com.sun.security.auth.callback' version='0.0.0'/>
       <provided namespace='java.package' name='java.lang.runtime' version='0.0.0'/>
       <provided namespace='java.package' name='javax.security.sasl' version='0.0.0'/>
@@ -230,8 +230,8 @@
       <provided namespace='java.package' name='java.lang.module' version='0.0.0'/>
       <provided namespace='java.package' name='com.sun.source.util' version='0.0.0'/>
       <provided namespace='java.package' name='jdk.management' version='0.0.0'/>
-      <provided namespace='java.package' name='java.io' version='0.0.0'/>
       <provided namespace='java.package' name='javax.sql.rowset' version='0.0.0'/>
+      <provided namespace='java.package' name='java.io' version='0.0.0'/>
       <provided namespace='java.package' name='java.util.jar' version='0.0.0'/>
       <provided namespace='java.package' name='javax.crypto.interfaces' version='0.0.0'/>
       <provided namespace='java.package' name='org.w3c.dom.ranges' version='0.0.0'/>
@@ -275,17 +275,17 @@
     </provides>
     <touchpoint id='org.eclipse.equinox.p2.native' version='1.0.0'/>
   </unit>
-  <unit id='202612171411.org.eclipse.cmt.conan.category' version='1.0.0.01-cLSsA67737E575G5A55'>
+  <unit id='202612171430.org.eclipse.cmt.conan.category' version='1.0.0.01-cLSsA67737E575G5A93'>
     <properties size='3'>
       <property name='org.eclipse.equinox.p2.name' value='Conan C++ Management Tools'/>
       <property name='org.eclipse.equinox.p2.description' value='Conan 2.x C++ builder, Python venv manager, registry/profile configuration,&#xA;         package update checker, editors, snippets, and cheat sheets for Eclipse.'/>
       <property name='org.eclipse.equinox.p2.type.category' value='true'/>
     </properties>
     <provides size='1'>
-      <provided namespace='org.eclipse.equinox.p2.iu' name='202612171411.org.eclipse.cmt.conan.category' version='1.0.0.01-cLSsA67737E575G5A55'/>
+      <provided namespace='org.eclipse.equinox.p2.iu' name='202612171430.org.eclipse.cmt.conan.category' version='1.0.0.01-cLSsA67737E575G5A93'/>
     </provides>
     <requires size='1'>
-      <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.feature.feature.group' range='[0.1.0.202612171411,0.1.0.202612171411]'/>
+      <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.feature.feature.group' range='[0.1.0.202612171430,0.1.0.202612171430]'/>
     </requires>
   </unit>
 </units>
