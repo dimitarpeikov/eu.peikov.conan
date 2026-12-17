@@ -2,7 +2,7 @@
 <feature
       id="org.eclipse.cmt.conan.feature"
       label="Conan C++ Management Tools (CMT)"
-      version="0.1.0.202612170826"
+      version="0.1.0.202612171411"
       provider-name="Eclipse CMT Conan Project">
 
    <description>
@@ -36,26 +36,26 @@
 
    <plugin
          id="org.eclipse.cmt.conan.core"
-         version="0.1.0.202612170826"/>
+         version="0.1.0.202612171411"/>
 
    <plugin
          id="org.eclipse.cmt.conan.builder"
-         version="0.1.0.202612170826"/>
+         version="0.1.0.202612171411"/>
 
    <plugin
          id="org.eclipse.cmt.conan.ui"
-         version="0.1.0.202612170826"/>
+         version="0.1.0.202612171411"/>
 
    <plugin
          id="org.eclipse.cmt.conan.editors"
-         version="0.1.0.202612170826"/>
+         version="0.1.0.202612171411"/>
 
    <plugin
          id="org.eclipse.cmt.conan.cheatsheets"
-         version="0.1.0.202612170826"/>
+         version="0.1.0.202612171411"/>
 
    <plugin
          id="org.eclipse.cmt.conan.launch"
-         version="0.1.0.202612170826"/>
+         version="0.1.0.202612171411"/>
 
 </feature>
