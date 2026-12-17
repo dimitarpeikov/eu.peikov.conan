@@ -24,6 +24,7 @@ public final class ConanPreferenceConstants {
     public static final String PREF_DEFAULT_BUILD_TYPE = "conan.toolchain.buildType";
     public static final String PREF_DEFAULT_CMAKE_GENERATOR = "conan.toolchain.cmakeGenerator";
     public static final String PREF_DEFAULT_RUN_CMAKE_BUILD = "conan.toolchain.runCmakeBuild";
+    public static final String PREF_DEFAULT_BUILD_MODE = "conan.build.mode";
     public static final String PREF_CATALOG_AUTO_REFRESH_ENABLED = "conan.catalog.autoRefreshEnabled";
     public static final String PREF_CATALOG_REFRESH_PERIOD_HOURS = "conan.catalog.refreshPeriodHours";
     public static final String PREF_CATALOG_LAST_REFRESH_MS = "conan.catalog.lastRefreshMs";
@@ -49,10 +50,12 @@ public final class ConanPreferenceConstants {
     public static final String PROJ_C_COMPILER_PATH = "conan.project.toolchain.cCompilerPath";
     public static final String PROJ_CXX_COMPILER_PATH = "conan.project.toolchain.cxxCompilerPath";
     public static final String PROJ_RUN_CMAKE_BUILD = "conan.project.toolchain.runCmakeBuild";
+    public static final String PROJ_BUILD_MODE = "conan.project.build.mode";
 
     // Defaults
     public static final String DEFAULT_BUILD_POLICY = "missing";
     public static final String DEFAULT_OUTPUT_FOLDER = "build";
     public static final String DEFAULT_PROFILE = "default";
+    public static final String DEFAULT_BUILD_MODE = "conan_build";
     public static final int DEFAULT_CATALOG_REFRESH_PERIOD_HOURS = 24;
 }

@@ -4,6 +4,7 @@ import org.eclipse.cmt.conan.core.ConanCorePlugin;
 import org.eclipse.cmt.conan.core.target.BuildTarget;
 import org.eclipse.cmt.conan.core.toolchain.CMakeGeneratorKind;
 import org.eclipse.cmt.conan.core.toolchain.CompilerKind;
+import org.eclipse.cmt.conan.core.toolchain.ConanBuildMode;
 import org.eclipse.cmt.conan.core.toolchain.ToolchainConfig;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.ProjectScope;
@@ -108,6 +109,9 @@ public final class ConanPreferenceStore {
         boolean runCmake = useProject
                 ? proj.getBoolean(ConanPreferenceConstants.PROJ_RUN_CMAKE_BUILD, true)
                 : global.getBoolean(ConanPreferenceConstants.PREF_DEFAULT_RUN_CMAKE_BUILD, true);
+        ConanBuildMode buildMode = ConanBuildMode.fromString(useProject
+                ? proj.get(ConanPreferenceConstants.PROJ_BUILD_MODE, ConanPreferenceConstants.DEFAULT_BUILD_MODE)
+                : global.get(ConanPreferenceConstants.PREF_DEFAULT_BUILD_MODE, ConanPreferenceConstants.DEFAULT_BUILD_MODE));
 
         ToolchainConfig tc = new ToolchainConfig(
                 compiler, compilerVersion, cppStd, buildType, generator, cPath, cxxPath, runCmake);
@@ -124,7 +128,8 @@ public final class ConanPreferenceStore {
                 useProjectRemotes,
                 buildTargetId,
                 remoteProjectDir,
-                tc);
+                tc,
+                buildMode);
     }
 
     public static void saveProjectConfig(IProject project, ConanProjectConfig config) {
@@ -153,6 +158,8 @@ public final class ConanPreferenceStore {
         proj.put(ConanPreferenceConstants.PROJ_C_COMPILER_PATH, nonNull(tc.cCompilerPath()));
         proj.put(ConanPreferenceConstants.PROJ_CXX_COMPILER_PATH, nonNull(tc.cxxCompilerPath()));
         proj.putBoolean(ConanPreferenceConstants.PROJ_RUN_CMAKE_BUILD, tc.runCmakeBuild());
+        ConanBuildMode mode = config.buildMode() != null ? config.buildMode() : ConanBuildMode.CONAN_BUILD;
+        proj.put(ConanPreferenceConstants.PROJ_BUILD_MODE, mode.getId());
 
         flush(proj);
     }

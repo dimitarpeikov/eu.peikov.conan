@@ -149,6 +149,10 @@ public class ConanCliService {
             Path projectDir,
             ConanInstallOptions options,
             IProgressMonitor monitor) throws IOException {
+        return execute(project, projectDir, buildInstallArgs(projectDir, options), monitor);
+    }
+
+    public static List<String> buildInstallArgs(Path projectDir, ConanInstallOptions options) {
         List<String> args = new ArrayList<>();
         args.add("install");
         args.add(".");
@@ -156,7 +160,30 @@ public class ConanCliService {
             boolean recipeDefinesLayout = ConanRecipeParser.hasRecipeLayout(projectDir);
             args.addAll(options.toCliArgs(recipeDefinesLayout));
         }
-        return execute(project, projectDir, args, monitor);
+        return args;
+    }
+
+    /**
+     * Executes {@code conan build .} (installing dependencies and invoking the recipe's
+     * {@code build()} method) using the project's configured profiles, build policy, and toolchain.
+     */
+    public ConanCommandResult build(
+            IProject project,
+            Path projectDir,
+            ConanInstallOptions options,
+            IProgressMonitor monitor) throws IOException {
+        return execute(project, projectDir, buildConanBuildArgs(projectDir, options), monitor);
+    }
+
+    public static List<String> buildConanBuildArgs(Path projectDir, ConanInstallOptions options) {
+        List<String> args = new ArrayList<>();
+        args.add("build");
+        args.add(".");
+        if (options != null) {
+            boolean recipeDefinesLayout = ConanRecipeParser.hasRecipeLayout(projectDir);
+            args.addAll(options.toCliArgs(recipeDefinesLayout));
+        }
+        return args;
     }
 
     public ConanCommandResult graphInfo(

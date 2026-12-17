@@ -20,6 +20,7 @@ public final class ConanRecipeParser {
     private static final Pattern PY_CALL_REQUIRES = Pattern.compile("self\\.(requires|tool_requires|test_requires)\\(\\s*[\"']([^\"']+)[\"']");
     private static final Pattern PY_ATTR_REQUIRES = Pattern.compile("^\\s*(requires|tool_requires|test_requires)\\s*=\\s*(.+)$");
     private static final Pattern PY_ATTR_GENERATORS = Pattern.compile("^\\s*generators\\s*=\\s*(.+)$");
+    private static final Pattern PY_DEF_BUILD = Pattern.compile("^\\s*def\\s+build\\s*\\(");
     private static final Pattern QUOTED_STRING = Pattern.compile("[\"']([^\"']+)[\"']");
 
     private ConanRecipeParser() {
@@ -170,6 +171,43 @@ public final class ConanRecipeParser {
             }
         }
         return false;
+    }
+
+    /**
+     * Checks whether the given {@code conanfile.py} content declares a {@code def build(self):} method.
+     */
+    public static boolean hasBuildMethod(String conanfilePyContent) {
+        if (conanfilePyContent == null || conanfilePyContent.isBlank()) {
+            return false;
+        }
+        for (String line : conanfilePyContent.split("\\R", -1)) {
+            String trimmed = line.trim();
+            if (trimmed.isEmpty() || trimmed.startsWith("#")) {
+                continue;
+            }
+            if (PY_DEF_BUILD.matcher(line).find()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Checks whether {@code projectDir/conanfile.py} exists and declares a {@code def build(self):} method.
+     */
+    public static boolean hasBuildMethod(Path projectDir) {
+        if (projectDir == null || !Files.isDirectory(projectDir)) {
+            return false;
+        }
+        Path py = projectDir.resolve("conanfile.py");
+        if (!Files.isRegularFile(py)) {
+            return false;
+        }
+        try {
+            return hasBuildMethod(Files.readString(py, StandardCharsets.UTF_8));
+        } catch (IOException ignored) {
+            return false;
+        }
     }
 
     private static ConanRequirement.Kind toKind(String keyword) {
