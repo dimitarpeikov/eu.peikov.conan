@@ -113,7 +113,7 @@ public class ConanDependencyVersionDialog extends TitleAreaDialog {
         }
         fetchBtn = new Button(container, SWT.PUSH);
         fetchBtn.setText("Fetch Versions");
-        fetchBtn.addSelectionListener(SelectionListener.widgetSelectedAdapter(e -> fetchVersionsAsync()));
+        fetchBtn.addSelectionListener(SelectionListener.widgetSelectedAdapter(_ -> fetchVersionsAsync()));
 
         new Label(container, SWT.NONE);
         fetchStatusLabel = new Label(container, SWT.NONE);
@@ -175,7 +175,7 @@ public class ConanDependencyVersionDialog extends TitleAreaDialog {
 
         proposalsList = new org.eclipse.swt.widgets.List(proposalsGroup, SWT.BORDER | SWT.SINGLE | SWT.V_SCROLL);
         proposalsList.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
-        proposalsList.addSelectionListener(SelectionListener.widgetSelectedAdapter(e -> applySelectedProposal()));
+        proposalsList.addSelectionListener(SelectionListener.widgetSelectedAdapter(_ -> applySelectedProposal()));
 
         // 4. Live preview + matching versions
         Group previewGroup = new Group(container, SWT.NONE);
@@ -194,45 +194,45 @@ public class ConanDependencyVersionDialog extends TitleAreaDialog {
         matchingVersionsLabel.setLayoutData(matchGd);
 
         // Wire listeners
-        packageCombo.addModifyListener(e -> {
+        packageCombo.addModifyListener(_ -> {
             if (!updatingUi) {
                 loadCachedVersionsForCurrentPackage();
                 updatePreviewFromControls();
             }
         });
-        SelectionListener modeListener = SelectionListener.widgetSelectedAdapter(e -> {
+        SelectionListener modeListener = SelectionListener.widgetSelectedAdapter(_ -> {
             updateControlEnablement();
             updatePreviewFromControls();
         });
         exactRadio.addSelectionListener(modeListener);
         patchRadio.addSelectionListener(modeListener);
         rangeRadio.addSelectionListener(modeListener);
-        useTildePatchCheck.addSelectionListener(SelectionListener.widgetSelectedAdapter(e -> updatePreviewFromControls()));
-        upperFirstCheck.addSelectionListener(SelectionListener.widgetSelectedAdapter(e -> updatePreviewFromControls()));
-        lowerOpCombo.addSelectionListener(SelectionListener.widgetSelectedAdapter(e -> updatePreviewFromControls()));
-        upperOpCombo.addSelectionListener(SelectionListener.widgetSelectedAdapter(e -> updatePreviewFromControls()));
+        useTildePatchCheck.addSelectionListener(SelectionListener.widgetSelectedAdapter(_ -> updatePreviewFromControls()));
+        upperFirstCheck.addSelectionListener(SelectionListener.widgetSelectedAdapter(_ -> updatePreviewFromControls()));
+        lowerOpCombo.addSelectionListener(SelectionListener.widgetSelectedAdapter(_ -> updatePreviewFromControls()));
+        upperOpCombo.addSelectionListener(SelectionListener.widgetSelectedAdapter(_ -> updatePreviewFromControls()));
 
-        exactVersionCombo.addModifyListener(e -> {
+        exactVersionCombo.addModifyListener(_ -> {
             if (!updatingUi) {
                 updatePreviewFromControls();
             }
         });
-        patchMinorCombo.addModifyListener(e -> {
+        patchMinorCombo.addModifyListener(_ -> {
             if (!updatingUi) {
                 updatePreviewFromControls();
             }
         });
-        lowerVerCombo.addModifyListener(e -> {
+        lowerVerCombo.addModifyListener(_ -> {
             if (!updatingUi) {
                 updatePreviewFromControls();
             }
         });
-        upperVerCombo.addModifyListener(e -> {
+        upperVerCombo.addModifyListener(_ -> {
             if (!updatingUi) {
                 updatePreviewFromControls();
             }
         });
-        previewText.addModifyListener(e -> {
+        previewText.addModifyListener(_ -> {
             if (!updatingUi) {
                 updateMatchingVersionsSummary();
                 validateDialog();
