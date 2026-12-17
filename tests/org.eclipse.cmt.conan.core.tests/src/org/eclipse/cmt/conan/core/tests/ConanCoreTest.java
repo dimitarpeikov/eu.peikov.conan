@@ -5,11 +5,15 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import org.eclipse.cmt.conan.builder.ConanNatureHelper;
+import org.eclipse.cmt.conan.core.cli.ConanInstallOptions;
 import org.eclipse.cmt.conan.core.cli.ConanNewTemplate;
 import org.eclipse.cmt.conan.core.extensions.ConanExtensionRegistry;
 import org.eclipse.cmt.conan.core.json.ConanJson;
@@ -35,9 +39,13 @@ import org.eclipse.cmt.conan.core.toolchain.CMakeNinjaBuildService;
 import org.eclipse.cmt.conan.core.toolchain.CompilerDiagnosticParser;
 import org.eclipse.cmt.conan.core.toolchain.CompilerKind;
 import org.eclipse.cmt.conan.core.toolchain.ToolchainConfig;
+import org.eclipse.cmt.conan.core.updates.ConanPackageCatalogService;
 import org.eclipse.cmt.conan.core.updates.ConanPackageUpdate;
 import org.eclipse.cmt.conan.core.updates.ConanUpdateService;
+import org.eclipse.cmt.conan.core.updates.ConanVersionRange;
 import org.eclipse.cmt.conan.core.updates.SemVer;
+import org.eclipse.cmt.conan.editors.assist.ConanContentAssistProcessor;
+import org.eclipse.cmt.conan.editors.quickfix.ConanQuickAssistProcessor;
 import org.eclipse.cmt.conan.editors.quickfix.ConanRecipeValidator;
 import org.eclipse.cmt.conan.editors.syntax.ConanColorManager;
 import org.eclipse.cmt.conan.launch.gdb.RemoteGdbCommandBuilder;
@@ -611,5 +619,274 @@ class ConanCoreTest {
         assertTrue(upgraded.contains("self.requires(self.tested_reference_str)"));
         assertTrue(upgraded.contains("gtest/1.16.0"));
         assertTrue(upgraded.contains("benchmark/1.9.4"));
+    }
+
+    @Test
+    void avoidsNestedBuildBuildGeneratorsWhenRecipeDefinesLayout() throws Exception {
+        Path tempDir = Files.createTempDirectory("cmt-conan-layout-test");
+        try {
+            ConanInstallOptions buildOpts = new ConanInstallOptions(
+                    "build", "default", "default", "missing", "", ToolchainConfig.defaultConfig());
+
+            // Without layout -> passes --output-folder=build
+            assertTrue(buildOpts.toCliArgs(false).contains("--output-folder=build"));
+            // With cmake_layout / basic_layout -> omits --output-folder=build to avoid build/build/generators
+            assertFalse(buildOpts.toCliArgs(true).stream().anyMatch(a -> a.startsWith("--output-folder=")));
+            assertFalse(ConanInstallOptions.shouldPassOutputFolder("./build/", true));
+            assertFalse(ConanInstallOptions.shouldPassOutputFolder(".", true));
+            assertTrue(ConanInstallOptions.shouldPassOutputFolder("out", true));
+            assertTrue(ConanInstallOptions.shouldPassOutputFolder("build", false));
+
+            // Recipe layout detection on disk
+            Path withLayoutDir = Files.createDirectory(tempDir.resolve("with-layout"));
+            Files.writeString(withLayoutDir.resolve("conanfile.py"), ConanNatureHelper.generateDefaultConanfilePy("demo"));
+            assertTrue(ConanRecipeParser.hasRecipeLayout(withLayoutDir));
+
+            Path withoutLayoutDir = Files.createDirectory(tempDir.resolve("no-layout"));
+            Files.writeString(withoutLayoutDir.resolve("conanfile.txt"), "[requires]\nfmt/11.0.2\n[generators]\nCMakeDeps\n");
+            assertFalse(ConanRecipeParser.hasRecipeLayout(withoutLayoutDir));
+
+            // Toolchain locator prefers build/<buildType>/generators over stale build/build/<buildType>/generators
+            Path buildRoot = Files.createDirectory(tempDir.resolve("build"));
+            Path staleNested = Files.createDirectories(buildRoot.resolve("build/Debug/generators"))
+                    .resolve("conan_toolchain.cmake");
+            Path releaseTc = Files.createDirectories(buildRoot.resolve("Release/generators"))
+                    .resolve("conan_toolchain.cmake");
+            Path debugTc = Files.createDirectories(buildRoot.resolve("Debug/generators"))
+                    .resolve("conan_toolchain.cmake");
+            Files.writeString(staleNested, "# stale");
+            Files.writeString(releaseTc, "# release");
+            Files.writeString(debugTc, "# debug");
+
+            assertEquals(debugTc, CMakeNinjaBuildService.locateToolchainFile(buildRoot, "Debug").orElseThrow());
+            assertEquals(releaseTc, CMakeNinjaBuildService.locateToolchainFile(buildRoot, "Release").orElseThrow());
+        } finally {
+            deleteRecursively(tempDir);
+        }
+    }
+
+    @Test
+    void patchesConanNewPlaceholderIncludesForKnownDependenciesAndResolvesTemplateIds() throws Exception {
+        Path tempDir = Files.createTempDirectory("cmt-conan-patch-test");
+        try {
+            String conanNewCpp = """
+                    #include <iostream>
+                    #include "ar_classic_canif.hpp"
+                    #include "fmt.h"
+
+                    void ar_classic_canif(){
+                        fmt();
+                        std::cout << "Hello\\n";
+                    }
+                    """;
+            Path srcDir = Files.createDirectories(tempDir.resolve("src"));
+            Path cppFile = srcDir.resolve("ar_classic_canif.cpp");
+            Files.writeString(cppFile, conanNewCpp);
+
+            Path incDir = Files.createDirectories(tempDir.resolve("include"));
+            Path hdrFile = incDir.resolve("myhdr.h");
+            Files.writeString(hdrFile, "#pragma once\n#include \"fmt.h\"\nvoid myhdr() {\n    fmt();\n}\n");
+
+            int patchedCount = ConanNewTemplate.patchGeneratedSources(
+                    tempDir, "ar_classic_canif", "0.1.0", List.of("fmt/11.0.2"));
+            assertEquals(2, patchedCount);
+
+            String patchedCpp = Files.readString(cppFile);
+            assertFalse(patchedCpp.contains("#include \"fmt.h\""));
+            assertTrue(patchedCpp.contains("#include <fmt/core.h>"));
+            assertTrue(patchedCpp.contains("fmt::print(\"ar_classic_canif/0.1.0: Hello from fmt!\\n\");"));
+
+            String patchedHdr = Files.readString(hdrFile);
+            assertTrue(patchedHdr.contains("#include <fmt/core.h>"));
+            assertTrue(patchedHdr.contains("fmt::print("));
+
+            // Template ID lookup used by Eclipse CDT File -> New -> C/C++ Project wizard variants
+            assertEquals(ConanNewTemplate.CMAKE_EXE, ConanNewTemplate.fromTemplateId("cmake_exe"));
+            assertEquals(ConanNewTemplate.CMAKE_LIB, ConanNewTemplate.fromTemplateId("cmake_lib"));
+            assertEquals(ConanNewTemplate.HEADER_LIB, ConanNewTemplate.fromTemplateId("header_lib"));
+            assertEquals(ConanNewTemplate.CONANFILE_TXT, ConanNewTemplate.fromTemplateId("conanfile_txt"));
+            assertEquals(ConanNewTemplate.CUSTOM, ConanNewTemplate.fromTemplateId("custom"));
+            assertEquals(ConanNewTemplate.CMAKE_EXE, ConanNewTemplate.fromTemplateId("unknown_id"));
+        } finally {
+            deleteRecursively(tempDir);
+        }
+    }
+
+    @Test
+    void parsesEvaluatesAndProposesConanVersionRanges() {
+        // Exact, patch, and bounded ranges
+        ConanVersionRange exact = ConanVersionRange.parse("11.0.2");
+        assertEquals(ConanVersionRange.FormatKind.EXACT, exact.getFormatKind());
+        assertTrue(exact.matches("11.0.2"));
+        assertFalse(exact.matches("11.0.3"));
+
+        ConanVersionRange patchShort = ConanVersionRange.parse("11.0");
+        assertEquals(ConanVersionRange.FormatKind.PATCH_RANGE, patchShort.getFormatKind());
+        assertTrue(patchShort.matches("11.0.0"));
+        assertTrue(patchShort.matches("11.0.4"));
+        assertFalse(patchShort.matches("11.1.0"));
+
+        ConanVersionRange bounded = ConanVersionRange.parse("[<12.0>=11.0]");
+        assertEquals(ConanVersionRange.FormatKind.BOUNDED_RANGE, bounded.getFormatKind());
+        assertTrue(bounded.matches("11.0.0"));
+        assertTrue(bounded.matches("11.2.1"));
+        assertFalse(bounded.matches("10.2.1"));
+        assertFalse(bounded.matches("12.0.0"));
+
+        // Indication B only: newer in range, no newer outside range
+        var evalB = bounded.evaluate(List.of("11.0.2", "11.1.4", "11.2.0"), "11.0.2");
+        assertEquals(ConanVersionRange.UpdateIndication.NEW_IN_RANGE, evalB.indication());
+        assertEquals("11.2.0", evalB.latestInRange());
+        assertTrue(evalB.proposals().stream().anyMatch(p -> "[<12.0>=11.2]".equals(p.versionSpec())));
+        assertTrue(evalB.proposals().stream().anyMatch(p -> "11.2".equals(p.versionSpec())));
+        assertTrue(evalB.proposals().stream().anyMatch(p -> "11.2.0".equals(p.versionSpec())));
+
+        // Indication A only: installed matches latest in range, newer major outside range
+        var evalA = bounded.evaluate(List.of("11.2.0", "12.0.0", "12.1.0"), "11.2.0");
+        assertEquals(ConanVersionRange.UpdateIndication.NEW_OUTSIDE_RANGE, evalA.indication());
+        assertEquals("12.1.0", evalA.latestOverall());
+        assertTrue(evalA.proposals().stream().anyMatch(p -> "[<13.0>=12.1]".equals(p.versionSpec())));
+
+        // Both A and B simultaneously
+        var evalBoth = bounded.evaluate(List.of("11.0.2", "11.2.0", "12.1.0"), "11.0.2");
+        assertEquals(ConanVersionRange.UpdateIndication.BOTH_IN_AND_OUTSIDE_RANGE, evalBoth.indication());
+        assertTrue(evalBoth.hasInRangeUpdate());
+        assertTrue(evalBoth.hasOutsideRangeRelease());
+
+        // Selection proposals include exact, patch, and bounded range formats
+        var selection = ConanVersionRange.buildSelectionProposals("fmt", List.of("11.0.2", "11.1.0", "12.1.0"));
+        assertTrue(selection.stream().anyMatch(p -> p.formatKind() == ConanVersionRange.FormatKind.BOUNDED_RANGE));
+        assertTrue(selection.stream().anyMatch(p -> p.formatKind() == ConanVersionRange.FormatKind.PATCH_RANGE));
+        assertTrue(selection.stream().anyMatch(p -> p.formatKind() == ConanVersionRange.FormatKind.EXACT));
+    }
+
+    @Test
+    void parsesCatalogGroupsByRepoAndPackageAndSchedulesRefresh() {
+        String catalogJson = """
+                {
+                  "conancenter": {
+                    "fmt/11.0.2": {},
+                    "fmt/11.2.0": {},
+                    "fmt/12.1.0": {},
+                    "spdlog/1.14.1": {}
+                  },
+                  "nexus-prod": {
+                    "fmt/11.0.2": {},
+                    "my_can_driver/0.2.0": {}
+                  }
+                }
+                """;
+        var parsed = ConanPackageCatalogService.parseConan2CatalogJson(catalogJson, "conancenter");
+        assertEquals(2, parsed.size());
+        assertEquals(List.of("12.1.0", "11.2.0", "11.0.2"), parsed.get("conancenter").get("fmt"));
+
+        var snap = new ConanPackageCatalogService.CatalogSnapshot(1_700_000_000_000L, parsed);
+        String serialized = ConanPackageCatalogService.serializeSnapshot(snap);
+        var roundTripped = ConanPackageCatalogService.deserializeSnapshot(serialized);
+        assertEquals(snap.fetchedAtEpochMs(), roundTripped.fetchedAtEpochMs());
+        assertEquals(List.of("12.1.0", "11.2.0", "11.0.2"), roundTripped.getMergedVersionsForPackage("fmt"));
+        assertEquals(2, roundTripped.packagesByName().get("fmt").size());
+
+        // Refresh schedule delay calculation (24h default)
+        long period24h = 24L * 3_600_000L;
+        long now = 1_700_000_000_000L;
+        assertEquals(8_000L, ConanPackageCatalogService.computeNextRefreshDelayMs(now, 0L, period24h, 8_000L));
+        assertEquals(8_000L, ConanPackageCatalogService.computeNextRefreshDelayMs(now, now - period24h - 1000L, period24h, 8_000L));
+        assertEquals(period24h - 3_600_000L, ConanPackageCatalogService.computeNextRefreshDelayMs(now, now - 3_600_000L, period24h, 8_000L));
+
+        // Workspace status evaluation with range requirement
+        ConanRequirement rangeReq = ConanRequirement.parseReference("fmt/[<12.0>=11.0]", 10, ConanRequirement.Kind.REQUIRES);
+        var usage = new ConanPackageCatalogService.ProjectRequirementUsage(null, null, rangeReq, "11.0.2");
+        var status = ConanPackageCatalogService.evaluatePackageWorkspaceStatus(
+                roundTripped.getMergedVersionsForPackage("fmt"), List.of(usage));
+        assertEquals(ConanVersionRange.UpdateIndication.BOTH_IN_AND_OUTSIDE_RANGE, status.indication());
+        assertEquals("11.2.0", status.latestInRange());
+        assertEquals("12.1.0", status.latestOverall());
+    }
+
+    @Test
+    void extractsPythonDependencyContextAndEvaluatesRangeUpdatesInConanfilePy() {
+        String line = "        self.requires(\"fmt/[<12.0>=11.0]\")";
+        int afterSlashCol = line.indexOf('/') + 1;
+        var verCtx = ConanContentAssistProcessor.extractPythonDependencyContext(line, 50, afterSlashCol);
+        assertNotNull(verCtx);
+        assertTrue(verCtx.inVersionStage());
+        assertEquals("fmt", verCtx.packageName());
+        assertEquals("[<12.0>=11.0]", verCtx.versionSpec());
+
+        int inPkgCol = line.indexOf("fmt") + 2;
+        var pkgCtx = ConanContentAssistProcessor.extractPythonDependencyContext(line, 50, inPkgCol);
+        assertNotNull(pkgCtx);
+        assertFalse(pkgCtx.inVersionStage());
+        assertEquals("fm", pkgCtx.packageName());
+
+        var span = ConanQuickAssistProcessor.findDependencyOnLine(line, 100, true);
+        assertNotNull(span);
+        assertEquals("fmt", span.packageName());
+        assertEquals("[<12.0>=11.0]", span.versionSpec());
+
+        // ConanUpdateService evaluates range requirement in conanfile.py and rewrites to updated range
+        String py = """
+                from conan import ConanFile
+                class Demo(ConanFile):
+                    def requirements(self):
+                        self.requires("fmt/[<12.0>=11.0]")
+                """;
+        ConanRecipeInfo info = ConanRecipeParser.parsePython(py);
+        var updates = ConanUpdateService.evaluateRecipeUpdates(
+                null, null, info, List.of("conancenter"),
+                (pkg, remote) -> List.of("11.0.2", "11.2.0", "12.1.0"));
+        assertEquals(1, updates.size());
+        assertEquals(ConanVersionRange.UpdateIndication.BOTH_IN_AND_OUTSIDE_RANGE, updates.get(0).indication());
+        assertEquals("11.2.0", updates.get(0).latestInRangeVersion());
+        assertEquals("12.1.0", updates.get(0).latestVersion());
+
+        String rewritten = ConanUpdateService.rewriteRecipeVersion(py, info.requirements().get(0), "[<13.0>=12.0]");
+        assertTrue(rewritten.contains("self.requires(\"fmt/[<13.0>=12.0]\")"));
+    }
+
+    @Test
+    void doesNotLeakFmtVersionsIntoGtestOrBenchmarkSupport() {
+        // Searching a range like "fmt/[<12.0>=11.0]" normalizes to querying all fmt versions ("fmt/*")
+        assertEquals("fmt/*", ConanPackageCatalogService.normalizeCatalogQueryPattern("fmt/[<12.0>=11.0]"));
+        assertEquals("gtest/*", ConanPackageCatalogService.normalizeCatalogQueryPattern("gtest"));
+        assertEquals("fmt", ConanPackageCatalogService.extractBarePackageName("fmt/[<12.0>=11.0]"));
+
+        // Fallback templates for gtest/1.15.0 and benchmark/1.9.0 must derive from their own versions, never fmt (11.0.2 / [<12.0>=11.0])
+        List<String[]> gtestTemplates = ConanContentAssistProcessor.buildFallbackFormatTemplates("gtest", "1.15.0");
+        assertTrue(gtestTemplates.stream().anyMatch(t -> "gtest/[<2.0>=1.15]".equals(t[0])));
+        assertTrue(gtestTemplates.stream().anyMatch(t -> "gtest/1.15".equals(t[0])));
+        assertTrue(gtestTemplates.stream().anyMatch(t -> "gtest/1.15.0".equals(t[0])));
+        assertFalse(gtestTemplates.stream().anyMatch(t -> t[0].contains("11.0") || t[0].contains("12.0") || t[0].contains("fmt")));
+
+        List<String[]> benchTemplates = ConanContentAssistProcessor.buildFallbackFormatTemplates("benchmark", "1.9.0");
+        assertTrue(benchTemplates.stream().anyMatch(t -> "benchmark/[<2.0>=1.9]".equals(t[0])));
+        assertTrue(benchTemplates.stream().anyMatch(t -> "benchmark/1.9".equals(t[0])));
+        assertTrue(benchTemplates.stream().anyMatch(t -> "benchmark/1.9.0".equals(t[0])));
+        assertFalse(benchTemplates.stream().anyMatch(t -> t[0].contains("11.0") || t[0].contains("12.0") || t[0].contains("fmt")));
+
+        // Verify test_package/conanfile.py lines for gtest and benchmark extract the exact package names
+        String gtestLine = "        self.requires(\"gtest/1.15.0\")";
+        var gtestCtx = ConanContentAssistProcessor.extractPythonDependencyContext(gtestLine, 0, gtestLine.indexOf('/') + 1);
+        assertNotNull(gtestCtx);
+        assertEquals("gtest", gtestCtx.packageName());
+        assertEquals("1.15.0", gtestCtx.versionSpec());
+
+        String benchLine = "        self.requires(\"benchmark/1.9.0\")";
+        var benchCtx = ConanContentAssistProcessor.extractPythonDependencyContext(benchLine, 0, benchLine.indexOf('/') + 1);
+        assertNotNull(benchCtx);
+        assertEquals("benchmark", benchCtx.packageName());
+        assertEquals("1.9.0", benchCtx.versionSpec());
+    }
+
+    private static void deleteRecursively(Path root) throws Exception {
+        if (root == null || !Files.exists(root)) {
+            return;
+        }
+        try (Stream<Path> walk = Files.walk(root)) {
+            for (Path p : walk.sorted(Comparator.reverseOrder()).toList()) {
+                Files.deleteIfExists(p);
+            }
+        }
     }
 }
