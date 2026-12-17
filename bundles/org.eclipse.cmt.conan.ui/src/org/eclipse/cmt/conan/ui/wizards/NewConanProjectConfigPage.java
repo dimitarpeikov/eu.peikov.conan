@@ -14,6 +14,7 @@ import org.eclipse.cmt.conan.core.target.BuildTarget;
 import org.eclipse.cmt.conan.core.toolchain.CMakeGeneratorKind;
 import org.eclipse.cmt.conan.core.toolchain.CompilerKind;
 import org.eclipse.cmt.conan.core.toolchain.ToolchainConfig;
+import org.eclipse.core.runtime.IPath;
 import org.eclipse.jface.wizard.WizardPage;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.events.SelectionListener;
@@ -51,13 +52,20 @@ public class NewConanProjectConfigPage extends WizardPage {
     private Button includeBenchmarkCheck;
     private Button addCdtNatureCheck;
 
+    private final ConanNewTemplate initialTemplate;
     private List<BuildTarget> targets = List.of();
     private List<PythonEnvironment> environments = List.of();
 
     public NewConanProjectConfigPage() {
+        this(ConanNewTemplate.CMAKE_EXE);
+    }
+
+    public NewConanProjectConfigPage(ConanNewTemplate initialTemplate) {
         super("conanConfigPage");
+        this.initialTemplate = initialTemplate != null ? initialTemplate : ConanNewTemplate.CMAKE_EXE;
         setTitle("Conan 2.x Template & Toolchain Configuration");
         setDescription("Select any Conan 2.x `conan new` template (or custom template), build target, toolchain, and dependencies.");
+        setPageComplete(this.initialTemplate != ConanNewTemplate.CUSTOM);
     }
 
     @Override
@@ -68,10 +76,15 @@ public class NewConanProjectConfigPage extends WizardPage {
         new Label(container, SWT.NONE).setText("Conan Template (conan new):");
         templateCombo = new Combo(container, SWT.DROP_DOWN | SWT.READ_ONLY);
         templateCombo.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 2, 1));
-        for (ConanNewTemplate tpl : ConanNewTemplate.values()) {
-            templateCombo.add(tpl.getDisplayLabel());
+        int initialIdx = 0;
+        ConanNewTemplate[] values = ConanNewTemplate.values();
+        for (int i = 0; i < values.length; i++) {
+            templateCombo.add(values[i].getDisplayLabel());
+            if (values[i] == initialTemplate) {
+                initialIdx = i;
+            }
         }
-        templateCombo.select(0);
+        templateCombo.select(initialIdx);
 
         new Label(container, SWT.NONE);
         templateDescLabel = new Label(container, SWT.WRAP);
@@ -331,30 +344,48 @@ public class NewConanProjectConfigPage extends WizardPage {
     }
 
     public ConanNewTemplate getSelectedTemplate() {
+        if (templateCombo == null || templateCombo.isDisposed()) {
+            return initialTemplate;
+        }
         int idx = templateCombo.getSelectionIndex();
         return idx >= 0 && idx < ConanNewTemplate.values().length
                 ? ConanNewTemplate.values()[idx]
-                : ConanNewTemplate.CMAKE_EXE;
+                : initialTemplate;
     }
 
     public String getCustomTemplateRef() {
+        if (customTemplateCombo == null || customTemplateCombo.isDisposed()) {
+            return "";
+        }
         return customTemplateCombo.getText().trim();
     }
 
     public String getPackageVersion() {
+        if (versionText == null || versionText.isDisposed()) {
+            return "0.1.0";
+        }
         String v = versionText.getText().trim();
         return v.isEmpty() ? "0.1.0" : v;
     }
 
     public Map<String, String> getExtraDefines() {
+        if (extraDefinesText == null || extraDefinesText.isDisposed()) {
+            return initialTemplate == ConanNewTemplate.ALIAS ? Map.of("target", "1.0.0") : Map.of();
+        }
         return ConanNewTemplate.parseExtraDefines(extraDefinesText.getText());
     }
 
     public boolean isUseConanNewCli() {
+        if (useConanNewCliCheck == null || useConanNewCliCheck.isDisposed()) {
+            return initialTemplate.isConanNewBacked();
+        }
         return useConanNewCliCheck.getSelection();
     }
 
     public String getSelectedTargetId() {
+        if (targetCombo == null || targetCombo.isDisposed()) {
+            return ConanCorePlugin.getDefault().getBuildTargetManager().getActiveTargetId();
+        }
         int idx = targetCombo.getSelectionIndex();
         if (idx >= 0 && idx < targets.size()) {
             return targets.get(idx).getId();
@@ -363,6 +394,9 @@ public class NewConanProjectConfigPage extends WizardPage {
     }
 
     public String getSelectedEnvironmentId() {
+        if (envCombo == null || envCombo.isDisposed()) {
+            return "";
+        }
         int idx = envCombo.getSelectionIndex();
         if (idx > 0 && idx - 1 < environments.size()) {
             return environments.get(idx - 1).getId();
@@ -371,6 +405,9 @@ public class NewConanProjectConfigPage extends WizardPage {
     }
 
     public ToolchainConfig getToolchainConfig() {
+        if (compilerCombo == null || compilerCombo.isDisposed()) {
+            return ToolchainConfig.defaultConfig();
+        }
         CompilerKind comp = CompilerKind.fromString(compilerCombo.getText());
         String defaultVer = comp == CompilerKind.CLANG ? "18" : "13";
         return new ToolchainConfig(
@@ -385,18 +422,30 @@ public class NewConanProjectConfigPage extends WizardPage {
     }
 
     public String getHostProfile() {
+        if (hostProfileCombo == null || hostProfileCombo.isDisposed()) {
+            return ConanPreferenceConstants.DEFAULT_PROFILE;
+        }
         return hostProfileCombo.getText().trim();
     }
 
     public String getBuildProfile() {
+        if (buildProfileCombo == null || buildProfileCombo.isDisposed()) {
+            return ConanPreferenceConstants.DEFAULT_PROFILE;
+        }
         return buildProfileCombo.getText().trim();
     }
 
     public String getOutputFolder() {
+        if (outputFolderText == null || outputFolderText.isDisposed()) {
+            return ConanPreferenceConstants.DEFAULT_OUTPUT_FOLDER;
+        }
         return outputFolderText.getText().trim();
     }
 
     public List<String> getDependencies() {
+        if (dependenciesText == null || dependenciesText.isDisposed()) {
+            return List.of("fmt/11.0.2");
+        }
         return dependenciesText.getText().lines()
                 .map(String::trim)
                 .filter(l -> !l.isEmpty() && !l.startsWith("#"))
@@ -404,18 +453,52 @@ public class NewConanProjectConfigPage extends WizardPage {
     }
 
     public boolean isGenerateProjectProfile() {
+        if (generateProjectProfileCheck == null || generateProjectProfileCheck.isDisposed()) {
+            return true;
+        }
         return generateProjectProfileCheck.getSelection();
     }
 
     public boolean isIncludeGTest() {
+        if (includeGTestCheck == null || includeGTestCheck.isDisposed()) {
+            return initialTemplate.supportsTestPackage() && initialTemplate.isCmakeBased();
+        }
         return includeGTestCheck.isEnabled() && includeGTestCheck.getSelection();
     }
 
     public boolean isIncludeBenchmark() {
+        if (includeBenchmarkCheck == null || includeBenchmarkCheck.isDisposed()) {
+            return initialTemplate.supportsTestPackage() && initialTemplate.isCmakeBased();
+        }
         return includeBenchmarkCheck.isEnabled() && includeBenchmarkCheck.getSelection();
     }
 
     public boolean isAddCdtNature() {
+        if (addCdtNatureCheck == null || addCdtNatureCheck.isDisposed()) {
+            return true;
+        }
         return addCdtNatureCheck.getSelection();
+    }
+
+    public ConanProjectCreator.CreationRequest toCreationRequest(String projectName, IPath location) {
+        return new ConanProjectCreator.CreationRequest(
+                projectName,
+                location,
+                getSelectedTemplate(),
+                getCustomTemplateRef(),
+                getPackageVersion(),
+                getExtraDefines(),
+                isUseConanNewCli(),
+                getSelectedTargetId(),
+                getSelectedEnvironmentId(),
+                getToolchainConfig(),
+                getHostProfile(),
+                getBuildProfile(),
+                getOutputFolder(),
+                getDependencies(),
+                isGenerateProjectProfile(),
+                isIncludeGTest(),
+                isIncludeBenchmark(),
+                isAddCdtNature());
     }
 }

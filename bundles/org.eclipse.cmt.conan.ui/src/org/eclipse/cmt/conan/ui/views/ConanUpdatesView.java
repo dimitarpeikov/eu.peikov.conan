@@ -14,6 +14,7 @@ import org.eclipse.cmt.conan.core.model.ConanWorkspaceManager;
 import org.eclipse.cmt.conan.core.preferences.ConanPreferenceStore;
 import org.eclipse.cmt.conan.core.updates.ConanPackageUpdate;
 import org.eclipse.cmt.conan.core.updates.ConanUpdateService;
+import org.eclipse.cmt.conan.editors.assist.ConanDependencyVersionDialog;
 import org.eclipse.cmt.conan.ui.ConanUiPlugin;
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IProject;
@@ -26,7 +27,6 @@ import org.eclipse.jface.dialogs.MessageDialog;
 import org.eclipse.jface.viewers.ArrayContentProvider;
 import org.eclipse.jface.viewers.ColumnLabelProvider;
 import org.eclipse.jface.viewers.IStructuredSelection;
-import org.eclipse.jface.viewers.LabelProvider;
 import org.eclipse.jface.viewers.TableViewer;
 import org.eclipse.jface.viewers.TableViewerColumn;
 import org.eclipse.jface.window.Window;
@@ -37,7 +37,6 @@ import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Table;
-import org.eclipse.ui.dialogs.ElementListSelectionDialog;
 import org.eclipse.ui.ide.IDE;
 import org.eclipse.ui.part.ViewPart;
 
@@ -73,9 +72,18 @@ public class ConanUpdatesView extends ViewPart {
                 ? u.recipeFile().getProjectRelativePath().toString()
                 : "");
         createColumn("Package", 140, u -> u.requirement().name());
-        createColumn("Current", 95, ConanPackageUpdate::currentVersion);
-        createColumn("Latest", 95, ConanPackageUpdate::latestVersion);
-        createColumn("Update", 75, u -> u.changeType().name());
+        createColumn("Current", 110, ConanPackageUpdate::currentVersion);
+        createColumn("In-Range (B)", 95, u -> u.latestInRangeVersion() != null ? u.latestInRangeVersion() : "-");
+        createColumn("Latest (A)", 95, ConanPackageUpdate::latestVersion);
+        createColumn("Scope / Update", 145, u -> {
+            String scope = switch (u.indication()) {
+                case NEW_IN_RANGE -> "[B] In-Range";
+                case NEW_OUTSIDE_RANGE -> "[A] Outside Range";
+                case BOTH_IN_AND_OUTSIDE_RANGE -> "[A+B] In & Outside";
+                case UP_TO_DATE -> "Up to date";
+            };
+            return scope + " (" + u.changeType().name() + ")";
+        });
         createColumn("Remote", 120, ConanPackageUpdate::sourceRemote);
 
         tableViewer.setContentProvider(ArrayContentProvider.getInstance());
@@ -134,21 +142,20 @@ public class ConanUpdatesView extends ViewPart {
         };
         mgr.add(upgradeSelected);
 
-        Action chooseVersion = new Action("Choose Version...") {
+        Action chooseVersion = new Action("Choose Version / Range...") {
             @Override
             public void run() {
                 Object first = tableViewer.getStructuredSelection().getFirstElement();
                 if (!(first instanceof ConanPackageUpdate update)) {
                     return;
                 }
-                ElementListSelectionDialog dlg = new ElementListSelectionDialog(
-                        getSite().getShell(), new LabelProvider());
-                dlg.setTitle("Select Package Version");
-                dlg.setMessage("Choose target version for " + update.requirement().name()
-                        + " (current: " + update.currentVersion() + "):");
-                dlg.setElements(update.availableVersions().toArray());
-                if (dlg.open() == Window.OK && dlg.getFirstResult() instanceof String chosen) {
-                    applyUpgrades(List.of(update), chosen);
+                ConanDependencyVersionDialog dlg = new ConanDependencyVersionDialog(
+                        getSite().getShell(),
+                        update.requirement().name(),
+                        update.currentVersion(),
+                        update.availableVersions());
+                if (dlg.open() == Window.OK && !dlg.getSelectedVersionSpec().isBlank()) {
+                    applyUpgrades(List.of(update), dlg.getSelectedVersionSpec());
                 }
             }
         };

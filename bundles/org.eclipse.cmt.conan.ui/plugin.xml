@@ -16,6 +16,130 @@
       </wizard>
    </extension>
 
+   <!-- Eclipse CDT "File -> New -> C/C++ Project" Category & Variants -->
+   <extension point="org.eclipse.tools.templates.ui.templates">
+      <tag
+            id="org.eclipse.cmt.conan.ui.tag"
+            label="Conan"/>
+      <template
+            id="org.eclipse.cmt.conan.ui.template.cmake_exe"
+            label="Conan CMake Application (cmake_exe)"
+            icon="icons/conan_48.png"
+            wizard="org.eclipse.cmt.conan.ui.wizards.ConanTemplateProjectWizard:cmake_exe">
+         <tagReference id="org.eclipse.cdt.ui.cdtTag"/>
+         <tagReference id="org.eclipse.cmt.conan.ui.tag"/>
+         <description>Conan 2.x CMake executable project with conanfile.py, CMakeLists.txt, src/, and test_package/.</description>
+      </template>
+      <template
+            id="org.eclipse.cmt.conan.ui.template.cmake_lib"
+            label="Conan CMake Library (cmake_lib)"
+            icon="icons/conan_48.png"
+            wizard="org.eclipse.cmt.conan.ui.wizards.ConanTemplateProjectWizard:cmake_lib">
+         <tagReference id="org.eclipse.cdt.ui.cdtTag"/>
+         <tagReference id="org.eclipse.cmt.conan.ui.tag"/>
+         <description>Conan 2.x CMake library package with shared/fPIC options, headers, package_info(), and test_package/.</description>
+      </template>
+      <template
+            id="org.eclipse.cmt.conan.ui.template.header_lib"
+            label="Conan Header-Only Library (header_lib)"
+            icon="icons/conan_48.png"
+            wizard="org.eclipse.cmt.conan.ui.wizards.ConanTemplateProjectWizard:header_lib">
+         <tagReference id="org.eclipse.cdt.ui.cdtTag"/>
+         <tagReference id="org.eclipse.cmt.conan.ui.tag"/>
+         <description>Conan 2.x header-only C++ library package with include/ headers and CMake test_package/.</description>
+      </template>
+      <template
+            id="org.eclipse.cmt.conan.ui.template.conanfile_txt"
+            label="Conan Consumer Project (conanfile.txt)"
+            icon="icons/conan_48.png"
+            wizard="org.eclipse.cmt.conan.ui.wizards.ConanTemplateProjectWizard:conanfile_txt">
+         <tagReference id="org.eclipse.cdt.ui.cdtTag"/>
+         <tagReference id="org.eclipse.cmt.conan.ui.tag"/>
+         <description>Simple consumer-only CMake C++ project using conanfile.txt with CMakeDeps, CMakeToolchain, and cmake_layout.</description>
+      </template>
+      <template
+            id="org.eclipse.cmt.conan.ui.template.basic"
+            label="Conan Minimal Recipe (basic)"
+            icon="icons/conan_48.png"
+            wizard="org.eclipse.cmt.conan.ui.wizards.ConanTemplateProjectWizard:basic">
+         <tagReference id="org.eclipse.cdt.ui.cdtTag"/>
+         <tagReference id="org.eclipse.cmt.conan.ui.tag"/>
+         <description>Minimal starter conanfile.py recipe without build-system boilerplate.</description>
+      </template>
+      <template
+            id="org.eclipse.cmt.conan.ui.template.meson_exe"
+            label="Conan Meson Application (meson_exe)"
+            icon="icons/conan_48.png"
+            wizard="org.eclipse.cmt.conan.ui.wizards.ConanTemplateProjectWizard:meson_exe">
+         <tagReference id="org.eclipse.cdt.ui.cdtTag"/>
+         <tagReference id="org.eclipse.cmt.conan.ui.tag"/>
+         <description>Conan 2.x Meson executable package with conanfile.py, meson.build, and test_package/.</description>
+      </template>
+      <template
+            id="org.eclipse.cmt.conan.ui.template.meson_lib"
+            label="Conan Meson Library (meson_lib)"
+            icon="icons/conan_48.png"
+            wizard="org.eclipse.cmt.conan.ui.wizards.ConanTemplateProjectWizard:meson_lib">
+         <tagReference id="org.eclipse.cdt.ui.cdtTag"/>
+         <tagReference id="org.eclipse.cmt.conan.ui.tag"/>
+         <description>Conan 2.x Meson library package with conanfile.py, meson.build, and test_package/.</description>
+      </template>
+      <template
+            id="org.eclipse.cmt.conan.ui.template.bazel_7_exe"
+            label="Conan Bazel 7 Application (bazel_7_exe)"
+            icon="icons/conan_48.png"
+            wizard="org.eclipse.cmt.conan.ui.wizards.ConanTemplateProjectWizard:bazel_7_exe">
+         <tagReference id="org.eclipse.cdt.ui.cdtTag"/>
+         <tagReference id="org.eclipse.cmt.conan.ui.tag"/>
+         <description>Conan 2.x Bazel 7 executable package with MODULE.bazel, BUILD, and test_package/.</description>
+      </template>
+      <template
+            id="org.eclipse.cmt.conan.ui.template.bazel_7_lib"
+            label="Conan Bazel 7 Library (bazel_7_lib)"
+            icon="icons/conan_48.png"
+            wizard="org.eclipse.cmt.conan.ui.wizards.ConanTemplateProjectWizard:bazel_7_lib">
+         <tagReference id="org.eclipse.cdt.ui.cdtTag"/>
+         <tagReference id="org.eclipse.cmt.conan.ui.tag"/>
+         <description>Conan 2.x Bazel 7 library package with MODULE.bazel, BUILD, and test_package/.</description>
+      </template>
+      <template
+            id="org.eclipse.cmt.conan.ui.template.autotools_exe"
+            label="Conan Autotools Application (autotools_exe)"
+            icon="icons/conan_48.png"
+            wizard="org.eclipse.cmt.conan.ui.wizards.ConanTemplateProjectWizard:autotools_exe">
+         <tagReference id="org.eclipse.cdt.ui.cdtTag"/>
+         <tagReference id="org.eclipse.cmt.conan.ui.tag"/>
+         <description>Conan 2.x Autotools (configure.ac / Makefile.am) executable package with test_package/.</description>
+      </template>
+      <template
+            id="org.eclipse.cmt.conan.ui.template.autotools_lib"
+            label="Conan Autotools Library (autotools_lib)"
+            icon="icons/conan_48.png"
+            wizard="org.eclipse.cmt.conan.ui.wizards.ConanTemplateProjectWizard:autotools_lib">
+         <tagReference id="org.eclipse.cdt.ui.cdtTag"/>
+         <tagReference id="org.eclipse.cmt.conan.ui.tag"/>
+         <description>Conan 2.x Autotools (configure.ac / Makefile.am) library package with test_package/.</description>
+      </template>
+      <template
+            id="org.eclipse.cmt.conan.ui.template.workspace"
+            label="Conan Multi-Package Workspace (workspace)"
+            icon="icons/conan_48.png"
+            wizard="org.eclipse.cmt.conan.ui.wizards.ConanTemplateProjectWizard:workspace">
+         <tagReference id="org.eclipse.cdt.ui.cdtTag"/>
+         <tagReference id="org.eclipse.cmt.conan.ui.tag"/>
+         <description>Conan 2.x multi-package editable workspace with conanws.py.</description>
+      </template>
+      <template
+            id="org.eclipse.cmt.conan.ui.template.custom"
+            label="Conan Custom Template..."
+            icon="icons/conan_48.png"
+            wizard="org.eclipse.cmt.conan.ui.wizards.ConanTemplateProjectWizard:custom">
+         <tagReference id="org.eclipse.cdt.ui.cdtTag"/>
+         <tagReference id="org.eclipse.cmt.conan.ui.tag"/>
+         <description>Create a Conan 2.x project from a custom template in CONAN_HOME/templates/command/new/ or a local folder.</description>
+      </template>
+   </extension>
+
    <!-- Global Preference Pages -->
    <extension point="org.eclipse.ui.preferencePages">
       <page
@@ -294,6 +418,11 @@
             name="Conan Workspace &amp; Dependencies"
             category="org.eclipse.cmt.conan.ui.views.category"
             class="org.eclipse.cmt.conan.ui.views.ConanDependenciesView"/>
+      <view
+            id="org.eclipse.cmt.conan.ui.views.packages"
+            name="Conan Packages"
+            category="org.eclipse.cmt.conan.ui.views.category"
+            class="org.eclipse.cmt.conan.ui.views.ConanPackagesView"/>
       <view
             id="org.eclipse.cmt.conan.ui.views.updates"
             name="Conan Package Updates"

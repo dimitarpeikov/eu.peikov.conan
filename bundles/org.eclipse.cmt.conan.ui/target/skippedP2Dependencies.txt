@@ -66,6 +66,8 @@ p2.eclipse.plugin:org.eclipse.swt.svg:eclipse-plugin @ /home/mitko/.m2/repositor
 p2.eclipse.plugin:org.eclipse.swt.win32.win32.x86_64:eclipse-plugin @ /home/mitko/.m2/repository/p2/osgi/bundle/org.eclipse.swt.win32.win32.x86_64/3.136.0.v20261118-0924/org.eclipse.swt.win32.win32.x86_64-3.136.0.v20261118-0924.jar
 p2.eclipse.plugin:org.eclipse.swt:eclipse-plugin @ /home/mitko/.m2/repository/p2/osgi/bundle/org.eclipse.swt/3.136.0.v20261118-0924/org.eclipse.swt-3.136.0.v20261118-0924.jar
 p2.eclipse.plugin:org.eclipse.text:eclipse-plugin @ /home/mitko/.m2/repository/p2/osgi/bundle/org.eclipse.text/3.14.900.v20261012-1310/org.eclipse.text-3.14.900.v20261012-1310.jar
+p2.eclipse.plugin:org.eclipse.tools.templates.core:eclipse-plugin @ /home/mitko/.m2/repository/p2/osgi/bundle/org.eclipse.tools.templates.core/2.0.300.202512020204/org.eclipse.tools.templates.core-2.0.300.202512020204.jar
+p2.eclipse.plugin:org.eclipse.tools.templates.ui:eclipse-plugin @ /home/mitko/.m2/repository/p2/osgi/bundle/org.eclipse.tools.templates.ui/2.0.400.202512020204/org.eclipse.tools.templates.ui-2.0.400.202512020204.jar
 p2.eclipse.plugin:org.eclipse.ui.console:eclipse-plugin @ /home/mitko/.m2/repository/p2/osgi/bundle/org.eclipse.ui.console/3.17.200.v20261101-1500/org.eclipse.ui.console-3.17.200.v20261101-1500.jar
 p2.eclipse.plugin:org.eclipse.ui.editors:eclipse-plugin @ /home/mitko/.m2/repository/p2/osgi/bundle/org.eclipse.ui.editors/3.23.0.v20261104-1024/org.eclipse.ui.editors-3.23.0.v20261104-1024.jar
 p2.eclipse.plugin:org.eclipse.ui.ide:eclipse-plugin @ /home/mitko/.m2/repository/p2/osgi/bundle/org.eclipse.ui.ide/3.24.0.v20261105-1922/org.eclipse.ui.ide-3.24.0.v20261105-1922.jar

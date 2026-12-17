@@ -1,11 +1,18 @@
 package org.eclipse.cmt.conan.ui.preferences;
 
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+
 import org.eclipse.cmt.conan.core.ConanCorePlugin;
 import org.eclipse.cmt.conan.core.env.PythonEnvironment;
 import org.eclipse.cmt.conan.core.preferences.ConanPreferenceConstants;
 import org.eclipse.cmt.conan.core.preferences.ConanPreferenceStore;
 import org.eclipse.cmt.conan.core.target.BuildTarget;
 import org.eclipse.cmt.conan.core.toolchain.CMakeGeneratorKind;
+import org.eclipse.cmt.conan.core.updates.ConanPackageCatalogService;
+import org.eclipse.core.runtime.Status;
+import org.eclipse.core.runtime.jobs.Job;
 import org.eclipse.core.runtime.preferences.IEclipsePreferences;
 import org.eclipse.jface.preference.PreferencePage;
 import org.eclipse.swt.SWT;
@@ -17,8 +24,10 @@ import org.eclipse.swt.widgets.Combo;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.DirectoryDialog;
+import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Group;
 import org.eclipse.swt.widgets.Label;
+import org.eclipse.swt.widgets.Spinner;
 import org.eclipse.swt.widgets.Text;
 import org.eclipse.ui.IWorkbench;
 import org.eclipse.ui.IWorkbenchPreferencePage;
@@ -39,6 +48,9 @@ public class ConanMainPreferencePage extends PreferencePage implements IWorkbenc
     private Combo buildTypeCombo;
     private Combo cmakeGenCombo;
     private Button runCmakeBuildCheck;
+    private Button catalogAutoRefreshCheck;
+    private Spinner catalogRefreshPeriodSpinner;
+    private Label catalogLastRefreshLabel;
 
     @Override
     public void init(IWorkbench workbench) {
@@ -158,7 +170,70 @@ public class ConanMainPreferencePage extends PreferencePage implements IWorkbenc
         runCmakeBuildCheck.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
         runCmakeBuildCheck.setSelection(prefs.getBoolean(ConanPreferenceConstants.PREF_DEFAULT_RUN_CMAKE_BUILD, true));
 
+        Group catalogGroup = new Group(container, SWT.NONE);
+        catalogGroup.setText("Package Repository Catalog Updates");
+        catalogGroup.setLayout(new GridLayout(3, false));
+        catalogGroup.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
+
+        catalogAutoRefreshCheck = new Button(catalogGroup, SWT.CHECK);
+        catalogAutoRefreshCheck.setText("Automatically collect Conan repository updates periodically");
+        catalogAutoRefreshCheck.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
+        boolean autoRefresh = prefs.getBoolean(ConanPreferenceConstants.PREF_CATALOG_AUTO_REFRESH_ENABLED, true);
+        catalogAutoRefreshCheck.setSelection(autoRefresh);
+
+        new Label(catalogGroup, SWT.NONE).setText("Refresh period (hours, 24 = once a day):");
+        catalogRefreshPeriodSpinner = new Spinner(catalogGroup, SWT.BORDER);
+        catalogRefreshPeriodSpinner.setMinimum(1);
+        catalogRefreshPeriodSpinner.setMaximum(720);
+        catalogRefreshPeriodSpinner.setIncrement(1);
+        catalogRefreshPeriodSpinner.setPageIncrement(24);
+        catalogRefreshPeriodSpinner.setSelection(prefs.getInt(
+                ConanPreferenceConstants.PREF_CATALOG_REFRESH_PERIOD_HOURS,
+                ConanPreferenceConstants.DEFAULT_CATALOG_REFRESH_PERIOD_HOURS));
+        catalogRefreshPeriodSpinner.setEnabled(autoRefresh);
+        catalogAutoRefreshCheck.addSelectionListener(SelectionListener.widgetSelectedAdapter(
+                e -> catalogRefreshPeriodSpinner.setEnabled(catalogAutoRefreshCheck.getSelection())));
+
+        Button refreshNowBtn = new Button(catalogGroup, SWT.PUSH);
+        refreshNowBtn.setText("Refresh Now");
+        refreshNowBtn.addSelectionListener(SelectionListener.widgetSelectedAdapter(e -> {
+            ConanPackageCatalogService catalog = ConanCorePlugin.getDefault().getPackageCatalogService();
+            if (catalog != null) {
+                refreshNowBtn.setEnabled(false);
+                catalogLastRefreshLabel.setText("Refreshing Conan repositories...");
+                Job job = Job.create("Refreshing Conan package catalog", monitor -> {
+                    catalog.refreshAll(monitor);
+                    Display.getDefault().asyncExec(() -> {
+                        if (!refreshNowBtn.isDisposed()) {
+                            refreshNowBtn.setEnabled(true);
+                            updateLastRefreshLabel();
+                        }
+                    });
+                    return Status.OK_STATUS;
+                });
+                job.setUser(true);
+                job.schedule();
+            }
+        }));
+
+        catalogLastRefreshLabel = new Label(catalogGroup, SWT.NONE);
+        catalogLastRefreshLabel.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
+        updateLastRefreshLabel();
+
         return container;
+    }
+
+    private void updateLastRefreshLabel() {
+        ConanPackageCatalogService catalog = ConanCorePlugin.getDefault().getPackageCatalogService();
+        long ts = catalog != null ? catalog.getLastRefreshEpochMs() : 0L;
+        if (ts <= 0L) {
+            catalogLastRefreshLabel.setText("Last repository refresh: Never");
+        } else {
+            String formatted = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+                    .withZone(ZoneId.systemDefault())
+                    .format(Instant.ofEpochMilli(ts));
+            catalogLastRefreshLabel.setText("Last repository refresh: " + formatted);
+        }
     }
 
     @Override
@@ -176,6 +251,9 @@ public class ConanMainPreferencePage extends PreferencePage implements IWorkbenc
         cppStdCombo.setText("gnu20");
         autoInstallCheck.setSelection(true);
         runCmakeBuildCheck.setSelection(true);
+        catalogAutoRefreshCheck.setSelection(true);
+        catalogRefreshPeriodSpinner.setSelection(ConanPreferenceConstants.DEFAULT_CATALOG_REFRESH_PERIOD_HOURS);
+        catalogRefreshPeriodSpinner.setEnabled(true);
         super.performDefaults();
     }
 
@@ -195,7 +273,13 @@ public class ConanMainPreferencePage extends PreferencePage implements IWorkbenc
         prefs.put(ConanPreferenceConstants.PREF_DEFAULT_CPPSTD, cppStdCombo.getText().trim());
         prefs.putBoolean(ConanPreferenceConstants.PREF_AUTO_INSTALL_ON_SAVE, autoInstallCheck.getSelection());
         prefs.putBoolean(ConanPreferenceConstants.PREF_DEFAULT_RUN_CMAKE_BUILD, runCmakeBuildCheck.getSelection());
+        prefs.putBoolean(ConanPreferenceConstants.PREF_CATALOG_AUTO_REFRESH_ENABLED, catalogAutoRefreshCheck.getSelection());
+        prefs.putInt(ConanPreferenceConstants.PREF_CATALOG_REFRESH_PERIOD_HOURS, catalogRefreshPeriodSpinner.getSelection());
         ConanPreferenceStore.flush(prefs);
+        ConanPackageCatalogService catalog = ConanCorePlugin.getDefault().getPackageCatalogService();
+        if (catalog != null) {
+            catalog.reschedulePeriodicRefresh();
+        }
         return true;
     }
 }
