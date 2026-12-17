@@ -5,6 +5,7 @@ import org.eclipse.cmt.conan.core.target.BuildTarget;
 import org.eclipse.cmt.conan.core.toolchain.CMakeGeneratorKind;
 import org.eclipse.cmt.conan.core.toolchain.CompilerKind;
 import org.eclipse.cmt.conan.core.toolchain.ConanBuildMode;
+import org.eclipse.cmt.conan.core.toolchain.ConanVersionBumpMode;
 import org.eclipse.cmt.conan.core.toolchain.ToolchainConfig;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.ProjectScope;
@@ -112,6 +113,9 @@ public final class ConanPreferenceStore {
         ConanBuildMode buildMode = ConanBuildMode.fromString(useProject
                 ? proj.get(ConanPreferenceConstants.PROJ_BUILD_MODE, ConanPreferenceConstants.DEFAULT_BUILD_MODE)
                 : global.get(ConanPreferenceConstants.PREF_DEFAULT_BUILD_MODE, ConanPreferenceConstants.DEFAULT_BUILD_MODE));
+        ConanVersionBumpMode versionBumpMode = ConanVersionBumpMode.fromString(useProject
+                ? proj.get(ConanPreferenceConstants.PROJ_VERSION_BUMP_MODE, ConanPreferenceConstants.DEFAULT_VERSION_BUMP_MODE)
+                : global.get(ConanPreferenceConstants.PREF_DEFAULT_VERSION_BUMP_MODE, ConanPreferenceConstants.DEFAULT_VERSION_BUMP_MODE));
 
         ToolchainConfig tc = new ToolchainConfig(
                 compiler, compilerVersion, cppStd, buildType, generator, cPath, cxxPath, runCmake);
@@ -129,7 +133,8 @@ public final class ConanPreferenceStore {
                 buildTargetId,
                 remoteProjectDir,
                 tc,
-                buildMode);
+                buildMode,
+                versionBumpMode);
     }
 
     public static void saveProjectConfig(IProject project, ConanProjectConfig config) {
@@ -160,6 +165,8 @@ public final class ConanPreferenceStore {
         proj.putBoolean(ConanPreferenceConstants.PROJ_RUN_CMAKE_BUILD, tc.runCmakeBuild());
         ConanBuildMode mode = config.buildMode() != null ? config.buildMode() : ConanBuildMode.CONAN_BUILD;
         proj.put(ConanPreferenceConstants.PROJ_BUILD_MODE, mode.getId());
+        ConanVersionBumpMode bumpMode = config.versionBumpMode() != null ? config.versionBumpMode() : ConanVersionBumpMode.OFF;
+        proj.put(ConanPreferenceConstants.PROJ_VERSION_BUMP_MODE, bumpMode.getId());
 
         flush(proj);
     }

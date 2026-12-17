@@ -84,6 +84,14 @@ public class ConanTestResultsStore {
         }
     }
 
+    public synchronized void clearAllResults() {
+        if (!resultsByProject.isEmpty() || !lastActiveProject.isEmpty()) {
+            resultsByProject.clear();
+            lastActiveProject = "";
+            saveToDisk();
+        }
+    }
+
     private void loadFromDisk() {
         if (stateFile == null || !Files.isRegularFile(stateFile)) {
             return;

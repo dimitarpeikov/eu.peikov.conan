@@ -9,10 +9,12 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 
+import org.eclipse.cmt.conan.core.ConanCorePlugin;
 import org.eclipse.cmt.conan.core.cli.ConanCliService;
 import org.eclipse.cmt.conan.core.cli.ConanCommandResult;
 import org.eclipse.cmt.conan.core.cli.ConanInstallOptions;
 import org.eclipse.cmt.conan.core.model.ConanProjectModel;
+import org.eclipse.cmt.conan.core.model.ConanRecipeVersionBumper;
 import org.eclipse.cmt.conan.core.preferences.ConanPreferenceStore;
 import org.eclipse.cmt.conan.core.preferences.ConanProjectConfig;
 import org.eclipse.cmt.conan.core.target.BuildTarget;
@@ -48,12 +50,20 @@ public class ConanTestService {
         return resultsStore.getResults(projectName);
     }
 
+    public Map<String, ProjectTestResults> getAllProjectResults() {
+        return resultsStore.getAllResults();
+    }
+
     public String getLastActiveProject() {
         return resultsStore.getLastActiveProject();
     }
 
     public void clearProjectResults(String projectName) {
         resultsStore.clearProjectResults(projectName);
+    }
+
+    public void clearAllResults() {
+        resultsStore.clearAllResults();
     }
 
     /**
@@ -63,6 +73,10 @@ public class ConanTestService {
     public ConanTestRunSummary runConanCreateTestPackage(IProject project, IProgressMonitor monitor)
             throws IOException {
         ConanProjectConfig cfg = ConanPreferenceStore.loadProjectConfig(project);
+        boolean bumped = false;
+        if (cfg.versionBumpMode().shouldBumpOnConanCreate()) {
+            bumped = ConanRecipeVersionBumper.bumpProjectPatchVersion(project, "conan create", monitor).isPresent();
+        }
         ConanInstallOptions opts = ConanInstallOptions.fromConfig(cfg);
         List<String> args = new ArrayList<>();
         args.add("create");
@@ -94,6 +108,10 @@ public class ConanTestService {
         boolean hasBench = !summary.benchmarks().isEmpty();
         boolean updatesTests = !summary.testCases().isEmpty() || !hasBench;
         resultsStore.recordRun(summary, updatesTests, hasBench);
+        if (bumped && ConanCorePlugin.getDefault() != null
+                && ConanCorePlugin.getDefault().getWorkspaceManager() != null) {
+            ConanCorePlugin.getDefault().getWorkspaceManager().refreshLight();
+        }
         return summary;
     }
 

@@ -59,9 +59,9 @@ public class ConanCorePlugin extends Plugin {
         this.localRegistryService = new LocalConanRegistryService(venvManager);
         this.profileManager = new ConanProfileManager(cliService);
         this.workspaceManager = new ConanWorkspaceManager(cliService, venvManager, profileManager, remoteManager);
-        this.updateService = new ConanUpdateService(cliService, remoteManager);
         Path stateDir = getStateLocation() != null ? getStateLocation().toFile().toPath() : null;
         this.packageCatalogService = new ConanPackageCatalogService(cliService, remoteManager, workspaceManager, stateDir);
+        this.updateService = new ConanUpdateService(cliService, remoteManager, packageCatalogService);
         this.packageCatalogService.reschedulePeriodicRefresh();
         this.testService = new ConanTestService(cliService, buildTargetManager, stateDir);
     }

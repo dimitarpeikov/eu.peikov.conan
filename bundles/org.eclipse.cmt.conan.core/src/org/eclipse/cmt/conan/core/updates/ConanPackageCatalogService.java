@@ -10,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -23,6 +24,7 @@ import org.eclipse.cmt.conan.core.ConanCorePlugin;
 import org.eclipse.cmt.conan.core.cli.ConanCliService;
 import org.eclipse.cmt.conan.core.cli.ConanCommandResult;
 import org.eclipse.cmt.conan.core.json.ConanJson;
+import org.eclipse.cmt.conan.core.model.ConanProjectModel;
 import org.eclipse.cmt.conan.core.model.ConanRecipeInfo;
 import org.eclipse.cmt.conan.core.model.ConanRequirement;
 import org.eclipse.cmt.conan.core.model.ConanWorkspaceManager;
@@ -494,6 +496,265 @@ public class ConanPackageCatalogService {
         return existing;
     }
 
+    /**
+     * Resolves the actual recipe file ({@code conanfile.py} or {@code conanfile.txt}) belonging to
+     * {@code packageName}/{@code version} itself (never a consumer project that merely depends on it):
+     * <ol>
+     *   <li>Queries the local Conan cache via {@code conan cache path <pkg>/<version>}</li>
+     *   <li>If not cached yet, downloads only the recipe ({@code conan download --only-recipe}) from
+     *       {@code preferredRemotes} or enabled configured remotes and resolves its cache path</li>
+     *   <li>Falls back to scanning {@code <CONAN_HOME>/p/&ast;/e/} for a matching {@code name} &amp; {@code version}</li>
+     *   <li>Falls back to a workspace project whose own recipe defines {@code packageName}/{@code version}</li>
+     * </ol>
+     */
+    public Optional<Path> resolvePackageRecipeFile(
+            String packageName,
+            String version,
+            String preferredRemotes,
+            IProgressMonitor monitor) {
+        if (packageName == null || packageName.isBlank()) {
+            return Optional.empty();
+        }
+        String pkg = extractBarePackageName(packageName);
+        if (pkg.isEmpty()) {
+            return Optional.empty();
+        }
+        String targetVer = (version != null && !version.isBlank())
+                ? version.trim()
+                : snapshot.getMergedVersionsForPackage(pkg).stream().findFirst().orElse("");
+
+        if (!targetVer.isEmpty()) {
+            String ref = pkg + "/" + targetVer;
+
+            Optional<Path> cached = resolveCachedRecipePath(ref, monitor);
+            if (cached.isPresent()) {
+                return cached;
+            }
+
+            List<String> candidateRemotes = new ArrayList<>();
+            if (preferredRemotes != null && !preferredRemotes.isBlank()) {
+                for (String token : preferredRemotes.split(",")) {
+                    String remote = token.trim();
+                    if (!remote.isEmpty()
+                            && !LOCAL_CACHE_REPO.equals(remote)
+                            && !"(not cached)".equalsIgnoreCase(remote)
+                            && !candidateRemotes.contains(remote)) {
+                        candidateRemotes.add(remote);
+                    }
+                }
+            }
+            for (ConanRemote r : collectEnabledRemotes()) {
+                if (!candidateRemotes.contains(r.getName())) {
+                    candidateRemotes.add(r.getName());
+                }
+            }
+
+            for (String remote : candidateRemotes) {
+                if (monitor != null && monitor.isCanceled()) {
+                    break;
+                }
+                try {
+                    ConanCommandResult dl = cliService.downloadRecipeOnlyQuiet(ref, remote, monitor);
+                    if (dl.isSuccess()) {
+                        Optional<Path> downloaded = resolveCachedRecipePath(ref, monitor);
+                        if (downloaded.isPresent()) {
+                            return downloaded;
+                        }
+                    }
+                } catch (Exception e) {
+                    ConanCorePlugin.logWarning("Failed downloading recipe for " + ref + " from " + remote, e);
+                }
+            }
+        }
+
+        Optional<Path> scanned = findCachedRecipeInConanHome(resolveConanHome(), pkg, targetVer);
+        if (scanned.isPresent()) {
+            return scanned;
+        }
+
+        return findWorkspaceOwnedRecipeFile(pkg, targetVer);
+    }
+
+    private Optional<Path> resolveCachedRecipePath(String ref, IProgressMonitor monitor) {
+        if (cliService == null || ref == null || ref.isBlank()) {
+            return Optional.empty();
+        }
+        List<String> refsToTry = ref.contains("#")
+                ? List.of(ref)
+                : List.of(ref, ref + "#latest");
+        for (String candidate : refsToTry) {
+            try {
+                ConanCommandResult pathRes = cliService.cachePathQuiet(candidate, monitor);
+                if (pathRes.isSuccess() && !pathRes.stdout().isBlank()) {
+                    Optional<Path> resolved = extractRecipePathFromCacheOutput(pathRes.stdout());
+                    if (resolved.isPresent()) {
+                        return resolved;
+                    }
+                }
+            } catch (Exception e) {
+                ConanCorePlugin.logWarning("Failed resolving Conan cache path for " + candidate, e);
+            }
+        }
+        return Optional.empty();
+    }
+
+    public static Optional<Path> extractRecipePathFromCacheOutput(String stdout) {
+        if (stdout == null || stdout.isBlank()) {
+            return Optional.empty();
+        }
+        for (String rawLine : stdout.split("\\R")) {
+            String line = rawLine.trim();
+            if (line.isEmpty()) {
+                continue;
+            }
+            try {
+                Path candidate = Path.of(line);
+                if (Files.isRegularFile(candidate)) {
+                    return Optional.of(candidate);
+                }
+                if (Files.isDirectory(candidate)) {
+                    Path py = candidate.resolve("conanfile.py");
+                    if (Files.isRegularFile(py)) {
+                        return Optional.of(py);
+                    }
+                    Path txt = candidate.resolve("conanfile.txt");
+                    if (Files.isRegularFile(txt)) {
+                        return Optional.of(txt);
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * Scans {@code <conanHome>/p/&ast;/e/} for a cached recipe whose {@code name} matches {@code packageName}
+     * (and whose {@code version} matches {@code version} when provided). When multiple versions or
+     * recipe revisions exist in the cache, selects the highest SemVer (breaking ties by newest
+     * modification timestamp).
+     */
+    public static Optional<Path> findCachedRecipeInConanHome(Path conanHome, String packageName, String version) {
+        if (conanHome == null || packageName == null || packageName.isBlank()) {
+            return Optional.empty();
+        }
+        String targetVer = version != null ? version.trim() : "";
+        ConanVersionRange range = targetVer.isEmpty() ? null : ConanVersionRange.parse(targetVer);
+        if (range != null && range.isValid()) {
+            return findBestMatchingCachedRecipeInConanHome(conanHome, packageName, range);
+        }
+        return findBestMatchingCachedRecipeInConanHome(conanHome, packageName, null, targetVer);
+    }
+
+    /**
+     * Scans {@code <conanHome>/p/&ast;/e/} for all cached recipes matching {@code packageName} and
+     * {@code range} (when non-null), returning the highest matching SemVer recipe (tie-broken by
+     * newest file modification time, mirroring Conan 2's {@code #latest} resolution).
+     */
+    public static Optional<Path> findBestMatchingCachedRecipeInConanHome(
+            Path conanHome,
+            String packageName,
+            ConanVersionRange range) {
+        return findBestMatchingCachedRecipeInConanHome(conanHome, packageName, range, "");
+    }
+
+    private static Optional<Path> findBestMatchingCachedRecipeInConanHome(
+            Path conanHome,
+            String packageName,
+            ConanVersionRange range,
+            String exactVersionString) {
+        if (conanHome == null || packageName == null || packageName.isBlank()) {
+            return Optional.empty();
+        }
+        Path pkgsDir = conanHome.resolve("p");
+        if (!Files.isDirectory(pkgsDir)) {
+            return Optional.empty();
+        }
+        String targetPkg = packageName.trim();
+        Path bestPath = null;
+        SemVer bestSemVer = null;
+        long bestMtime = Long.MIN_VALUE;
+
+        try (Stream<Path> dirs = Files.list(pkgsDir)) {
+            for (Path entry : dirs.toList()) {
+                Path recipe = entry.resolve("e").resolve("conanfile.py");
+                if (!Files.isRegularFile(recipe)) {
+                    continue;
+                }
+                try {
+                    String content = Files.readString(recipe, StandardCharsets.UTF_8);
+                    String name = extractPythonStringField(content, "name");
+                    if (!targetPkg.equalsIgnoreCase(name)) {
+                        continue;
+                    }
+                    String recipeVer = extractPythonStringField(content, "version");
+                    SemVer parsedVer = SemVer.parse(recipeVer);
+
+                    if (exactVersionString != null && !exactVersionString.isEmpty()) {
+                        if (!exactVersionString.equals(recipeVer)) {
+                            continue;
+                        }
+                    } else if (range != null && range.isValid()) {
+                        if (parsedVer != null) {
+                            if (!range.matches(parsedVer)) {
+                                continue;
+                            }
+                        } else if (!range.getRaw().equals(recipeVer)) {
+                            continue;
+                        }
+                    }
+
+                    long mtime = Files.getLastModifiedTime(recipe).toMillis();
+                    boolean isBetter = false;
+                    if (bestPath == null) {
+                        isBetter = true;
+                    } else if (parsedVer != null && bestSemVer != null) {
+                        int cmp = parsedVer.compareTo(bestSemVer);
+                        isBetter = cmp > 0 || (cmp == 0 && mtime > bestMtime);
+                    } else if (parsedVer != null) {
+                        isBetter = true;
+                    } else if (bestSemVer == null && mtime > bestMtime) {
+                        isBetter = true;
+                    }
+
+                    if (isBetter) {
+                        bestPath = recipe;
+                        bestSemVer = parsedVer;
+                        bestMtime = mtime;
+                    }
+                } catch (IOException ignored) {
+                }
+            }
+        } catch (IOException ignored) {
+        }
+        return Optional.ofNullable(bestPath);
+    }
+
+    private Optional<Path> findWorkspaceOwnedRecipeFile(String packageName, String version) {
+        if (workspaceManager == null || packageName == null || packageName.isBlank()) {
+            return Optional.empty();
+        }
+        String targetVer = version != null ? version.trim() : "";
+        for (ConanProjectModel model : workspaceManager.getAllModels()) {
+            if (model == null || model.getRecipeFile() == null || !model.getRecipeFile().exists()
+                    || model.getRecipeFile().getLocation() == null) {
+                continue;
+            }
+            ConanRecipeInfo info = model.getRecipeInfo();
+            String ownName = (info != null && info.packageName() != null && !info.packageName().isBlank())
+                    ? info.packageName()
+                    : model.getProject().getName();
+            if (!packageName.equalsIgnoreCase(ownName)) {
+                continue;
+            }
+            String ownVer = (info != null && info.packageVersion() != null) ? info.packageVersion().trim() : "";
+            if (targetVer.isEmpty() || targetVer.equals(ownVer)) {
+                return Optional.of(model.getRecipeFile().getLocation().toFile().toPath());
+            }
+        }
+        return Optional.empty();
+    }
+
     private PackageMetadata inspectFromLocalCache(String ref, IProgressMonitor monitor) {
         try {
             ConanCommandResult pathRes = cliService.cachePathQuiet(ref, monitor);
@@ -798,7 +1059,7 @@ public class ConanPackageCatalogService {
         return result;
     }
 
-    private static String resolveInstalledVersionForRequirement(ConanRequirement req, List<String> localCachedVersions) {
+    public static String resolveInstalledVersionForRequirement(ConanRequirement req, List<String> localCachedVersions) {
         if (req == null) {
             return null;
         }

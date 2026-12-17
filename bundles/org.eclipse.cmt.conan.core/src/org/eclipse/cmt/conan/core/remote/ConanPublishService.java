@@ -7,11 +7,14 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
+import org.eclipse.cmt.conan.core.ConanCorePlugin;
 import org.eclipse.cmt.conan.core.cli.ConanCliService;
 import org.eclipse.cmt.conan.core.cli.ConanCommandResult;
 import org.eclipse.cmt.conan.core.json.ConanJson;
+import org.eclipse.cmt.conan.core.model.ConanRecipeVersionBumper;
 import org.eclipse.cmt.conan.core.preferences.ConanPreferenceStore;
 import org.eclipse.cmt.conan.core.preferences.ConanProjectConfig;
 import org.eclipse.core.resources.IProject;
@@ -103,6 +106,7 @@ public class ConanPublishService {
 
         // 3. Export or Create the package in local/remote Conan cache
         ConanProjectConfig cfg = ConanPreferenceStore.loadProjectConfig(project);
+        String effectivePackageRef = options.packageReference();
         if (options.onlyRecipe()) {
             sub.subTask("Exporting recipe...");
             List<String> exportArgs = buildExportArgs(options.userChannel());
@@ -111,6 +115,18 @@ public class ConanPublishService {
                 return expRes;
             }
         } else if (options.runCreateBeforeUpload()) {
+            if (cfg.versionBumpMode().shouldBumpOnConanCreate()) {
+                Optional<ConanRecipeVersionBumper.BumpResult> bumped = ConanRecipeVersionBumper
+                        .bumpProjectPatchVersion(project, "conan create", sub.newChild(0));
+                if (bumped.isPresent()) {
+                    effectivePackageRef = ConanRecipeVersionBumper.updatePackageReferenceVersion(
+                            effectivePackageRef, bumped.get());
+                    if (ConanCorePlugin.getDefault() != null
+                            && ConanCorePlugin.getDefault().getWorkspaceManager() != null) {
+                        ConanCorePlugin.getDefault().getWorkspaceManager().refreshLight();
+                    }
+                }
+            }
             sub.subTask("Building package via 'conan create'...");
             List<String> createArgs = buildCreateArgs(cfg, options.userChannel(), options.skipTestPackage());
             ConanCommandResult createRes = cliService.execute(project, projectDir, createArgs, sub.split(40));
@@ -120,9 +136,9 @@ public class ConanPublishService {
         }
 
         // 4. Upload to Local Conan Registry or Nexus 3
-        sub.subTask("Uploading " + options.packageReference() + " to " + remote.getName() + "...");
+        sub.subTask("Uploading " + effectivePackageRef + " to " + remote.getName() + "...");
         List<String> uploadArgs = buildUploadArgs(
-                fullReferenceWithUserChannel(options.packageReference(), options.userChannel()),
+                fullReferenceWithUserChannel(effectivePackageRef, options.userChannel()),
                 remote.getName(),
                 options.onlyRecipe(),
                 options.forceUpload());
