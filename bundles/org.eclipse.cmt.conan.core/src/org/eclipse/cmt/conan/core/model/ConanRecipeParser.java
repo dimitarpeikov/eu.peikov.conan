@@ -1,5 +1,9 @@
 package org.eclipse.cmt.conan.core.model;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -128,9 +132,44 @@ public final class ConanRecipeParser {
                 layout = "cmake_layout";
             } else if (trimmed.contains("basic_layout(")) {
                 layout = "basic_layout";
+            } else if (trimmed.contains("vs_layout(")) {
+                layout = "vs_layout";
+            } else if (trimmed.contains("meson_layout(")) {
+                layout = "meson_layout";
+            } else if (trimmed.contains("autotools_layout(")) {
+                layout = "autotools_layout";
+            } else if (trimmed.contains("bazel_layout(")) {
+                layout = "bazel_layout";
+            } else if (layout.isEmpty() && trimmed.startsWith("def layout(")) {
+                layout = "custom";
             }
         }
         return new ConanRecipeInfo("conanfile.py", name, version, requirements, generators, layout);
+    }
+
+    /**
+     * Checks whether the project directory contains a {@code conanfile.py} or {@code conanfile.txt}
+     * that declares a Conan layout (such as {@code cmake_layout}, {@code basic_layout}, or a custom
+     * {@code def layout(self)}).
+     */
+    public static boolean hasRecipeLayout(Path projectDir) {
+        if (projectDir == null || !Files.isDirectory(projectDir)) {
+            return false;
+        }
+        for (String name : List.of("conanfile.py", "conanfile.txt")) {
+            Path recipe = projectDir.resolve(name);
+            if (Files.isRegularFile(recipe)) {
+                try {
+                    String content = Files.readString(recipe, StandardCharsets.UTF_8);
+                    ConanRecipeInfo info = parse(name, content);
+                    if (info.layout() != null && !info.layout().isBlank()) {
+                        return true;
+                    }
+                } catch (IOException ignored) {
+                }
+            }
+        }
+        return false;
     }
 
     private static ConanRequirement.Kind toKind(String keyword) {

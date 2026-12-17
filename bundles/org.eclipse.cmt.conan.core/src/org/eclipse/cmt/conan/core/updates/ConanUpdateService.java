@@ -129,15 +129,14 @@ public class ConanUpdateService {
             if (isCanceled.getAsBoolean()) {
                 break;
             }
-            SemVer current = SemVer.parse(req.version());
-            if (current == null) {
+            ConanVersionRange range = ConanVersionRange.parse(req.version());
+            if (!range.isValid()) {
                 onRequirementDone.run();
                 continue;
             }
 
             Set<String> allVersions = new LinkedHashSet<>();
-            SemVer bestSemVer = current;
-            String bestRemote = "";
+            Map<String, String> versionToRemote = new HashMap<>();
 
             for (String remoteName : remoteNames) {
                 if (isCanceled.getAsBoolean()) {
@@ -146,28 +145,27 @@ public class ConanUpdateService {
                 List<String> remoteVersions = versionLookup.apply(req.name(), remoteName);
                 for (String ver : remoteVersions) {
                     allVersions.add(ver);
-                    SemVer parsed = SemVer.parse(ver);
-                    if (parsed != null && !parsed.isPreRelease() && parsed.compareTo(bestSemVer) > 0) {
-                        bestSemVer = parsed;
-                        bestRemote = remoteName;
-                    }
+                    versionToRemote.putIfAbsent(ver, remoteName);
                 }
             }
 
-            if (bestSemVer.compareTo(current) > 0) {
-                List<String> sortedVersions = new ArrayList<>(allVersions);
-                sortedVersions.sort(Comparator.comparing(
-                        (String v) -> SemVer.parse(v) != null ? SemVer.parse(v) : new SemVer(0, 0, 0, v, v),
-                        Collections.reverseOrder()));
+            ConanVersionRange.EvaluationResult eval = range.evaluate(new ArrayList<>(allVersions), null);
+            if (eval.hasAnyUpdate()) {
+                List<String> sortedVersions = ConanVersionRange.sortVersionStringsDescending(new ArrayList<>(allVersions));
+                String targetVersion = eval.latestOverall() != null ? eval.latestOverall() : eval.latestInRange();
+                String bestRemote = versionToRemote.getOrDefault(targetVersion,
+                        eval.latestInRange() != null ? versionToRemote.getOrDefault(eval.latestInRange(), "") : "");
                 updates.add(new ConanPackageUpdate(
                         project,
                         recipeFile,
                         req,
                         req.version(),
-                        bestSemVer.getRaw(),
+                        targetVersion,
+                        eval.latestInRange(),
                         sortedVersions,
                         bestRemote,
-                        current.classifyUpgradeTo(bestSemVer)));
+                        eval.overallChangeType(),
+                        eval.indication()));
             }
             onRequirementDone.run();
         }

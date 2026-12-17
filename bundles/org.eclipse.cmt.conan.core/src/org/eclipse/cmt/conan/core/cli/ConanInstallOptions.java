@@ -34,8 +34,19 @@ public record ConanInstallOptions(
     }
 
     public List<String> toCliArgs() {
+        return toCliArgs(false);
+    }
+
+    /**
+     * Converts these install options to Conan 2.x CLI arguments.
+     *
+     * @param recipeDefinesLayout true when the project's conanfile.py/conanfile.txt already declares
+     *                            a Conan layout (e.g. {@code cmake_layout}), which itself creates the
+     *                            {@code build/} folder under {@code --output-folder}.
+     */
+    public List<String> toCliArgs(boolean recipeDefinesLayout) {
         List<String> args = new ArrayList<>();
-        if (outputFolder != null && !outputFolder.isBlank()) {
+        if (shouldPassOutputFolder(outputFolder, recipeDefinesLayout)) {
             args.add("--output-folder=" + outputFolder.trim());
         }
         if (hostProfile != null && !hostProfile.isBlank()) {
@@ -63,5 +74,31 @@ public record ConanInstallOptions(
             }
         }
         return args;
+    }
+
+    /**
+     * Returns whether {@code --output-folder=<outputFolder>} should be passed to {@code conan install}.
+     * When a recipe already defines a layout (such as {@code cmake_layout}), Conan places build and
+     * generator files inside {@code build/} relative to {@code --output-folder}; passing
+     * {@code --output-folder=build} would nest them one folder too deep ({@code build/build/...}).
+     */
+    public static boolean shouldPassOutputFolder(String outputFolder, boolean recipeDefinesLayout) {
+        if (outputFolder == null || outputFolder.isBlank()) {
+            return false;
+        }
+        String normalized = outputFolder.trim().replace('\\', '/');
+        while (normalized.startsWith("./")) {
+            normalized = normalized.substring(2);
+        }
+        while (normalized.endsWith("/")) {
+            normalized = normalized.substring(0, normalized.length() - 1);
+        }
+        if (normalized.isEmpty() || ".".equals(normalized)) {
+            return false;
+        }
+        if (recipeDefinesLayout && "build".equalsIgnoreCase(normalized)) {
+            return false;
+        }
+        return true;
     }
 }

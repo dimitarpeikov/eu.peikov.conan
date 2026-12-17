@@ -12,7 +12,22 @@ public record ConanPackageUpdate(
         ConanRequirement requirement,
         String currentVersion,
         String latestVersion,
+        String latestInRangeVersion,
         List<String> availableVersions,
         String sourceRemote,
-        SemVer.ChangeType changeType) {
+        SemVer.ChangeType changeType,
+        ConanVersionRange.UpdateIndication indication) {
+
+    public ConanPackageUpdate(
+            IProject project,
+            IFile recipeFile,
+            ConanRequirement requirement,
+            String currentVersion,
+            String latestVersion,
+            List<String> availableVersions,
+            String sourceRemote,
+            SemVer.ChangeType changeType) {
+        this(project, recipeFile, requirement, currentVersion, latestVersion, null,
+                availableVersions, sourceRemote, changeType, ConanVersionRange.UpdateIndication.NEW_OUTSIDE_RANGE);
+    }
 }

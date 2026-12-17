@@ -11,6 +11,7 @@ import java.util.Optional;
 import org.eclipse.cmt.conan.core.IConanOutputListener;
 import org.eclipse.cmt.conan.core.env.PythonEnvironment;
 import org.eclipse.cmt.conan.core.env.PythonVenvManager;
+import org.eclipse.cmt.conan.core.model.ConanRecipeParser;
 import org.eclipse.cmt.conan.core.preferences.ConanPreferenceConstants;
 import org.eclipse.cmt.conan.core.preferences.ConanPreferenceStore;
 import org.eclipse.cmt.conan.core.preferences.ConanProjectConfig;
@@ -131,7 +132,8 @@ public class ConanCliService {
         args.add("install");
         args.add(".");
         if (options != null) {
-            args.addAll(options.toCliArgs());
+            boolean recipeDefinesLayout = ConanRecipeParser.hasRecipeLayout(projectDir);
+            args.addAll(options.toCliArgs(recipeDefinesLayout));
         }
         return execute(project, projectDir, args, monitor);
     }
@@ -208,6 +210,10 @@ public class ConanCliService {
             IProgressMonitor monitor) throws IOException {
         List<String> args = ConanNewTemplate.buildConanNewArgs(
                 template, customTemplateRef, packageName, version, requires, extraDefines, true);
-        return executeLocal(project, projectDir, args, Map.of(), monitor);
+        ConanCommandResult result = executeLocal(project, projectDir, args, Map.of(), monitor);
+        if (result.isSuccess()) {
+            ConanNewTemplate.patchGeneratedSources(projectDir, packageName, version, requires);
+        }
+        return result;
     }
 }

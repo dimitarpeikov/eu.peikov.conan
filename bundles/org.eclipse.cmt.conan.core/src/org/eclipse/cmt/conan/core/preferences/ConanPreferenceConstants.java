@@ -24,6 +24,9 @@ public final class ConanPreferenceConstants {
     public static final String PREF_DEFAULT_BUILD_TYPE = "conan.toolchain.buildType";
     public static final String PREF_DEFAULT_CMAKE_GENERATOR = "conan.toolchain.cmakeGenerator";
     public static final String PREF_DEFAULT_RUN_CMAKE_BUILD = "conan.toolchain.runCmakeBuild";
+    public static final String PREF_CATALOG_AUTO_REFRESH_ENABLED = "conan.catalog.autoRefreshEnabled";
+    public static final String PREF_CATALOG_REFRESH_PERIOD_HOURS = "conan.catalog.refreshPeriodHours";
+    public static final String PREF_CATALOG_LAST_REFRESH_MS = "conan.catalog.lastRefreshMs";
 
     // Project-specific override toggles & settings
     public static final String PROJ_USE_PROJECT_SETTINGS = "conan.project.useProjectSettings";
@@ -51,4 +54,5 @@ public final class ConanPreferenceConstants {
     public static final String DEFAULT_BUILD_POLICY = "missing";
     public static final String DEFAULT_OUTPUT_FOLDER = "build";
     public static final String DEFAULT_PROFILE = "default";
+    public static final int DEFAULT_CATALOG_REFRESH_PERIOD_HOURS = 24;
 }

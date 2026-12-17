@@ -1,5 +1,6 @@
 package org.eclipse.cmt.conan.core;
 
+import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -13,6 +14,7 @@ import org.eclipse.cmt.conan.core.remote.LocalConanRegistryService;
 import org.eclipse.cmt.conan.core.target.BuildTargetManager;
 import org.eclipse.cmt.conan.core.testing.ConanTestService;
 import org.eclipse.cmt.conan.core.toolchain.CMakeNinjaBuildService;
+import org.eclipse.cmt.conan.core.updates.ConanPackageCatalogService;
 import org.eclipse.cmt.conan.core.updates.ConanUpdateService;
 import org.eclipse.core.runtime.ILog;
 import org.eclipse.core.runtime.IStatus;
@@ -41,6 +43,7 @@ public class ConanCorePlugin extends Plugin {
     private ConanProfileManager profileManager;
     private ConanWorkspaceManager workspaceManager;
     private ConanUpdateService updateService;
+    private ConanPackageCatalogService packageCatalogService;
     private ConanTestService testService;
 
     @Override
@@ -57,11 +60,17 @@ public class ConanCorePlugin extends Plugin {
         this.profileManager = new ConanProfileManager(cliService);
         this.workspaceManager = new ConanWorkspaceManager(cliService, venvManager, profileManager, remoteManager);
         this.updateService = new ConanUpdateService(cliService, remoteManager);
+        Path stateDir = getStateLocation() != null ? getStateLocation().toFile().toPath() : null;
+        this.packageCatalogService = new ConanPackageCatalogService(cliService, remoteManager, workspaceManager, stateDir);
+        this.packageCatalogService.reschedulePeriodicRefresh();
         this.testService = new ConanTestService(cliService, buildTargetManager);
     }
 
     @Override
     public void stop(BundleContext context) throws Exception {
+        if (packageCatalogService != null) {
+            packageCatalogService.dispose();
+        }
         if (localRegistryService != null) {
             localRegistryService.stopLocalServer();
         }
@@ -115,6 +124,10 @@ public class ConanCorePlugin extends Plugin {
 
     public ConanUpdateService getUpdateService() {
         return updateService;
+    }
+
+    public ConanPackageCatalogService getPackageCatalogService() {
+        return packageCatalogService;
     }
 
     public ConanTestService getTestService() {

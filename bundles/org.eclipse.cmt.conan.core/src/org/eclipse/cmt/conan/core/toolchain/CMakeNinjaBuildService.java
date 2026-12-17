@@ -53,9 +53,9 @@ public class CMakeNinjaBuildService {
         }
         Path projectDir = project.getLocation().toFile().toPath();
         Path buildDir = projectDir.resolve(outputFolder);
-        Optional<Path> toolchainFile = locateToolchainFile(buildDir);
+        Optional<Path> toolchainFile = locateToolchainFile(buildDir, tc.buildType());
         if (toolchainFile.isEmpty()) {
-            toolchainFile = locateToolchainFile(projectDir.resolve("build"));
+            toolchainFile = locateToolchainFile(projectDir.resolve("build"), tc.buildType());
         }
 
         List<String> configureCmd = buildLocalConfigureCommand(projectDir, buildDir, toolchainFile.orElse(null), tc);
@@ -96,7 +96,10 @@ public class CMakeNinjaBuildService {
 
     private static List<String> buildRemoteConfigureAndBuildScript(String outputFolder, ToolchainConfig tc) {
         String quotedOut = BuildTargetManager.shellQuote(outputFolder);
-        String script = "TOOLCHAIN=$(find " + quotedOut + " -maxdepth 4 -name conan_toolchain.cmake 2>/dev/null | head -n1); "
+        String quotedBuildType = BuildTargetManager.shellQuote(tc.buildType() != null ? tc.buildType().trim() : "");
+        String script = "TOOLCHAIN=$(find " + quotedOut + " build -maxdepth 5 -name conan_toolchain.cmake 2>/dev/null "
+                + "| grep -v '/build/build/' | grep -i " + quotedBuildType + " | head -n1); "
+                + "if [ -z \"$TOOLCHAIN\" ]; then TOOLCHAIN=$(find " + quotedOut + " build -maxdepth 5 -name conan_toolchain.cmake 2>/dev/null | head -n1); fi; "
                 + "TC_ARG=\"\"; if [ -n \"$TOOLCHAIN\" ]; then TC_ARG=\"-DCMAKE_TOOLCHAIN_FILE=$TOOLCHAIN\"; fi; "
                 + "cmake -S . -B " + quotedOut
                 + " -G " + BuildTargetManager.shellQuote(tc.cmakeGenerator().getCmakeName())
@@ -108,15 +111,40 @@ public class CMakeNinjaBuildService {
         return List.of("bash", "-lc", script);
     }
 
-    private Optional<Path> locateToolchainFile(Path root) {
+    public static Optional<Path> locateToolchainFile(Path root, String buildType) {
         if (root == null || !Files.isDirectory(root)) {
             return Optional.empty();
         }
-        try (Stream<Path> walk = Files.walk(root, 4)) {
+        String bt = (buildType == null) ? "" : buildType.trim().toLowerCase();
+        try (Stream<Path> walk = Files.walk(root, 5)) {
             return walk.filter(p -> Files.isRegularFile(p) && "conan_toolchain.cmake".equals(p.getFileName().toString()))
+                    .sorted((a, b) -> {
+                        int scoreA = scoreToolchainCandidate(root, a, bt);
+                        int scoreB = scoreToolchainCandidate(root, b, bt);
+                        if (scoreA != scoreB) {
+                            return Integer.compare(scoreA, scoreB);
+                        }
+                        int depthCmp = Integer.compare(a.getNameCount(), b.getNameCount());
+                        return depthCmp != 0 ? depthCmp : a.toString().compareTo(b.toString());
+                    })
                     .findFirst();
         } catch (IOException e) {
             return Optional.empty();
         }
+    }
+
+    private static int scoreToolchainCandidate(Path root, Path candidate, String lowerBuildType) {
+        String rel = root.relativize(candidate).toString().replace('\\', '/').toLowerCase();
+        int score = 0;
+        // Penalize stale nested build/build/... directories
+        if (rel.startsWith("build/") || rel.contains("/build/")) {
+            score += 100;
+        }
+        // Prefer the toolchain matching the requested build type (e.g. Debug/generators/conan_toolchain.cmake)
+        if (!lowerBuildType.isEmpty()
+                && (rel.startsWith(lowerBuildType + "/") || rel.contains("/" + lowerBuildType + "/"))) {
+            score -= 10;
+        }
+        return score;
     }
 }
