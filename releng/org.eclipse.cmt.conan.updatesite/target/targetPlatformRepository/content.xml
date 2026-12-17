@@ -129,8 +129,8 @@
         <provided namespace='java.package' name='org.eclipse.compare.patch' version='0.0.0'>
           <properties size='3'>
             <property name='java.package.attribute.core' value='split'/>
-            <property name='java.package.directive.uses' value='org.eclipse.core.runtime' type='List'/>
             <property name='java.package.directive.mandatory' value='core' type='List'/>
+            <property name='java.package.directive.uses' value='org.eclipse.core.runtime' type='List'/>
           </properties>
         </provided>
         <provided namespace='java.package' name='org.eclipse.compare.rangedifferencer' version='0.0.0'>
@@ -1474,6 +1474,74 @@
         </instructions>
       </touchpointData>
     </unit>
+    <unit id='org.eclipse.cmt.conan.ui' version='0.1.0.202612170826' generation='2'>
+      <update id='org.eclipse.cmt.conan.ui' range='[0.0.0,0.1.0.202612170826)' severity='0'/>
+      <properties size='6'>
+        <property name='org.eclipse.equinox.p2.name' value='Eclipse CMT Conan C++ UI'/>
+        <property name='org.eclipse.equinox.p2.provider' value='Eclipse CMT Conan Project'/>
+        <property name='maven-groupId' value='org.eclipse.cmt.conan'/>
+        <property name='maven-artifactId' value='org.eclipse.cmt.conan.ui'/>
+        <property name='maven-version' value='0.1.0-SNAPSHOT'/>
+        <property name='maven-type' value='eclipse-plugin'/>
+      </properties>
+      <provides size='12'>
+        <provided namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.ui' version='0.1.0.202612170826'/>
+        <provided namespace='osgi.bundle' name='org.eclipse.cmt.conan.ui' version='0.1.0.202612170826'/>
+        <provided namespace='java.package' name='org.eclipse.cmt.conan.ui' version='0.0.0'/>
+        <provided namespace='java.package' name='org.eclipse.cmt.conan.ui.console' version='0.0.0'/>
+        <provided namespace='java.package' name='org.eclipse.cmt.conan.ui.dialogs' version='0.0.0'/>
+        <provided namespace='java.package' name='org.eclipse.cmt.conan.ui.handlers' version='0.0.0'/>
+        <provided namespace='java.package' name='org.eclipse.cmt.conan.ui.preferences' version='0.0.0'/>
+        <provided namespace='java.package' name='org.eclipse.cmt.conan.ui.properties' version='0.0.0'/>
+        <provided namespace='java.package' name='org.eclipse.cmt.conan.ui.views' version='0.0.0'/>
+        <provided namespace='java.package' name='org.eclipse.cmt.conan.ui.wizards' version='0.0.0'/>
+        <provided namespace='osgi.identity' name='org.eclipse.cmt.conan.ui' version='0.1.0.202612170826'>
+          <properties size='1'>
+            <property name='type' value='osgi.bundle'/>
+          </properties>
+        </provided>
+        <provided namespace='org.eclipse.equinox.p2.eclipse.type' name='bundle' version='1.0.0'/>
+      </provides>
+      <requires size='15'>
+        <required namespace='osgi.bundle' name='org.eclipse.ui' range='0.0.0'/>
+        <required namespace='osgi.bundle' name='org.eclipse.ui.ide' range='0.0.0'/>
+        <required namespace='osgi.bundle' name='org.eclipse.ui.console' range='0.0.0'/>
+        <required namespace='osgi.bundle' name='org.eclipse.ui.editors' range='0.0.0'/>
+        <required namespace='osgi.bundle' name='org.eclipse.jface.text' range='0.0.0'/>
+        <required namespace='osgi.bundle' name='org.eclipse.core.runtime' range='0.0.0'/>
+        <required namespace='osgi.bundle' name='org.eclipse.core.resources' range='0.0.0'/>
+        <required namespace='osgi.bundle' name='org.eclipse.core.expressions' range='0.0.0'/>
+        <required namespace='osgi.bundle' name='org.eclipse.tools.templates.core' range='0.0.0' optional='true' greedy='false'/>
+        <required namespace='osgi.bundle' name='org.eclipse.tools.templates.ui' range='0.0.0' optional='true' greedy='false'/>
+        <required namespace='osgi.bundle' name='org.eclipse.cmt.conan.core' range='0.0.0'/>
+        <required namespace='osgi.bundle' name='org.eclipse.cmt.conan.builder' range='0.0.0'/>
+        <required namespace='osgi.bundle' name='org.eclipse.cmt.conan.editors' range='0.0.0'/>
+        <requiredProperties namespace='osgi.ee' match='(&amp;(osgi.ee=JavaSE)(version=25))'>
+          <filter>
+            (!(org.eclipse.equinox.p2.disable.require.capability.osgi.ee=true))
+          </filter>
+          <description>
+            org.eclipse.cmt.conan.ui
+          </description>
+        </requiredProperties>
+        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.ui.source' range='[0.1.0.202612170826,0.1.0.202612170826]' optional='true'>
+          <filter>
+            (org.eclipse.update.install.sources=true)
+          </filter>
+        </required>
+      </requires>
+      <artifacts size='1'>
+        <artifact classifier='osgi.bundle' id='org.eclipse.cmt.conan.ui' version='0.1.0.202612170826'/>
+      </artifacts>
+      <touchpoint id='org.eclipse.equinox.p2.osgi' version='1.0.0'/>
+      <touchpointData size='1'>
+        <instructions size='1'>
+          <instruction key='manifest'>
+            Bundle-SymbolicName: org.eclipse.cmt.conan.ui;singleton:=true&#xA;Bundle-Version: 0.1.0.202612170826
+          </instruction>
+        </instructions>
+      </touchpointData>
+    </unit>
     <unit id='org.eclipse.e4.ui.services' version='1.6.800.v20260902-1129' generation='2'>
       <update id='org.eclipse.e4.ui.services' range='[0.0.0,1.6.800.v20260902-1129)' severity='0'/>
       <properties size='9'>
@@ -1827,93 +1895,6 @@
           </instruction>
         </instructions>
       </touchpointData>
-    </unit>
-    <unit id='org.eclipse.cmt.conan.feature.feature.group' version='0.1.0.202612150111' singleton='false'>
-      <update id='org.eclipse.cmt.conan.feature.feature.group' range='[0.0.0,0.1.0.202612150111)' severity='0'/>
-      <properties size='8'>
-        <property name='org.eclipse.equinox.p2.name' value='Conan C++ Management Tools (CMT)'/>
-        <property name='org.eclipse.equinox.p2.description' value='Complete Conan 2.x C++ integration for Eclipse: Python venv management,&#xA;      incremental builder with CMake/CDT hooks, global &amp; project remote registries&#xA;      and profiles, package update checker &amp; upgrader, workspace dependency tree view,&#xA;      conanfile.py/conanfile.txt editors with highlighting, autocomplete, quick fixes,&#xA;      snippets, and interactive cheat sheets.'/>
-        <property name='org.eclipse.equinox.p2.provider' value='Eclipse CMT Conan Project'/>
-        <property name='org.eclipse.equinox.p2.type.group' value='true'/>
-        <property name='maven-groupId' value='org.eclipse.cmt.conan'/>
-        <property name='maven-artifactId' value='org.eclipse.cmt.conan.feature'/>
-        <property name='maven-version' value='0.1.0-SNAPSHOT'/>
-        <property name='maven-type' value='eclipse-feature'/>
-      </properties>
-      <provides size='1'>
-        <provided namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.feature.feature.group' version='0.1.0.202612150111'/>
-      </provides>
-      <requires size='17'>
-        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.core.runtime' range='0.0.0'>
-          <filter>
-            (!(org.eclipse.equinox.p2.exclude.import=true))
-          </filter>
-        </required>
-        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.core.resources' range='0.0.0'>
-          <filter>
-            (!(org.eclipse.equinox.p2.exclude.import=true))
-          </filter>
-        </required>
-        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.ui' range='0.0.0'>
-          <filter>
-            (!(org.eclipse.equinox.p2.exclude.import=true))
-          </filter>
-        </required>
-        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.ui.ide' range='0.0.0'>
-          <filter>
-            (!(org.eclipse.equinox.p2.exclude.import=true))
-          </filter>
-        </required>
-        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.ui.editors' range='0.0.0'>
-          <filter>
-            (!(org.eclipse.equinox.p2.exclude.import=true))
-          </filter>
-        </required>
-        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.ui.console' range='0.0.0'>
-          <filter>
-            (!(org.eclipse.equinox.p2.exclude.import=true))
-          </filter>
-        </required>
-        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.ui.cheatsheets' range='0.0.0'>
-          <filter>
-            (!(org.eclipse.equinox.p2.exclude.import=true))
-          </filter>
-        </required>
-        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.jface.text' range='0.0.0'>
-          <filter>
-            (!(org.eclipse.equinox.p2.exclude.import=true))
-          </filter>
-        </required>
-        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.debug.core' range='0.0.0'>
-          <filter>
-            (!(org.eclipse.equinox.p2.exclude.import=true))
-          </filter>
-        </required>
-        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.debug.ui' range='0.0.0'>
-          <filter>
-            (!(org.eclipse.equinox.p2.exclude.import=true))
-          </filter>
-        </required>
-        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.core' range='[0.1.0.202612150111,0.1.0.202612150111]'/>
-        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.builder' range='[0.1.0.202612150111,0.1.0.202612150111]'/>
-        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.ui' range='[0.1.0.202612150111,0.1.0.202612150111]'/>
-        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.editors' range='[0.1.0.202612150111,0.1.0.202612150111]'/>
-        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.cheatsheets' range='[0.1.0.202612150111,0.1.0.202612150111]'/>
-        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.launch' range='[0.1.0.202612150111,0.1.0.202612150111]'/>
-        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.feature.feature.jar' range='[0.1.0.202612150111,0.1.0.202612150111]'>
-          <filter>
-            (org.eclipse.update.install.features=true)
-          </filter>
-        </required>
-      </requires>
-      <licenses size='1'>
-        <license uri='https://www.eclipse.org/legal/epl-2.0/' url='https://www.eclipse.org/legal/epl-2.0/'>
-          Eclipse Public License - v 2.0 (EPL-2.0)
-        </license>
-      </licenses>
-      <copyright>
-        Copyright (c) 2026 Eclipse CMT Conan Project contributors.
-      </copyright>
     </unit>
     <unit id='org.eclipse.core.contenttype.source' version='3.9.1000.v20261023-0640' singleton='false'>
       <update id='org.eclipse.core.contenttype.source' range='[0.0.0,3.9.1000.v20261023-0640)' severity='0'/>
@@ -2749,6 +2730,65 @@
         </instructions>
       </touchpointData>
     </unit>
+    <unit id='org.eclipse.cmt.conan.launch' version='0.1.0.202612170826' generation='2'>
+      <update id='org.eclipse.cmt.conan.launch' range='[0.0.0,0.1.0.202612170826)' severity='0'/>
+      <properties size='6'>
+        <property name='org.eclipse.equinox.p2.name' value='Eclipse CMT Conan Launch &amp; Remote GDB Debugging'/>
+        <property name='org.eclipse.equinox.p2.provider' value='Eclipse CMT Conan Project'/>
+        <property name='maven-groupId' value='org.eclipse.cmt.conan'/>
+        <property name='maven-artifactId' value='org.eclipse.cmt.conan.launch'/>
+        <property name='maven-version' value='0.1.0-SNAPSHOT'/>
+        <property name='maven-type' value='eclipse-plugin'/>
+      </properties>
+      <provides size='7'>
+        <provided namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.launch' version='0.1.0.202612170826'/>
+        <provided namespace='osgi.bundle' name='org.eclipse.cmt.conan.launch' version='0.1.0.202612170826'/>
+        <provided namespace='java.package' name='org.eclipse.cmt.conan.launch' version='0.0.0'/>
+        <provided namespace='java.package' name='org.eclipse.cmt.conan.launch.gdb' version='0.0.0'/>
+        <provided namespace='java.package' name='org.eclipse.cmt.conan.launch.ui' version='0.0.0'/>
+        <provided namespace='osgi.identity' name='org.eclipse.cmt.conan.launch' version='0.1.0.202612170826'>
+          <properties size='1'>
+            <property name='type' value='osgi.bundle'/>
+          </properties>
+        </provided>
+        <provided namespace='org.eclipse.equinox.p2.eclipse.type' name='bundle' version='1.0.0'/>
+      </provides>
+      <requires size='11'>
+        <required namespace='osgi.bundle' name='org.eclipse.core.runtime' range='0.0.0'/>
+        <required namespace='osgi.bundle' name='org.eclipse.core.resources' range='0.0.0'/>
+        <required namespace='osgi.bundle' name='org.eclipse.core.expressions' range='0.0.0'/>
+        <required namespace='osgi.bundle' name='org.eclipse.debug.core' range='0.0.0'/>
+        <required namespace='osgi.bundle' name='org.eclipse.debug.ui' range='0.0.0'/>
+        <required namespace='osgi.bundle' name='org.eclipse.ui' range='0.0.0'/>
+        <required namespace='osgi.bundle' name='org.eclipse.cmt.conan.core' range='0.0.0'/>
+        <required namespace='osgi.bundle' name='org.eclipse.cmt.conan.builder' range='0.0.0'/>
+        <required namespace='osgi.bundle' name='org.eclipse.cmt.conan.ui' range='0.0.0'/>
+        <requiredProperties namespace='osgi.ee' match='(&amp;(osgi.ee=JavaSE)(version=25))'>
+          <filter>
+            (!(org.eclipse.equinox.p2.disable.require.capability.osgi.ee=true))
+          </filter>
+          <description>
+            org.eclipse.cmt.conan.launch
+          </description>
+        </requiredProperties>
+        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.launch.source' range='[0.1.0.202612170826,0.1.0.202612170826]' optional='true'>
+          <filter>
+            (org.eclipse.update.install.sources=true)
+          </filter>
+        </required>
+      </requires>
+      <artifacts size='1'>
+        <artifact classifier='osgi.bundle' id='org.eclipse.cmt.conan.launch' version='0.1.0.202612170826'/>
+      </artifacts>
+      <touchpoint id='org.eclipse.equinox.p2.osgi' version='1.0.0'/>
+      <touchpointData size='1'>
+        <instructions size='1'>
+          <instruction key='manifest'>
+            Bundle-SymbolicName: org.eclipse.cmt.conan.launch;singleton:=true&#xA;Bundle-Version: 0.1.0.202612170826
+          </instruction>
+        </instructions>
+      </touchpointData>
+    </unit>
     <unit id='org.eclipse.e4.core.di' version='1.9.1000.v20260831-1412' singleton='false' generation='2'>
       <update id='org.eclipse.e4.core.di' range='[0.0.0,1.9.1000.v20260831-1412)' severity='0'/>
       <properties size='9'>
@@ -3462,6 +3502,44 @@
         </instructions>
       </touchpointData>
     </unit>
+    <unit id='org.eclipse.cmt.conan.feature.feature.jar' version='0.1.0.202612170826'>
+      <properties size='7'>
+        <property name='org.eclipse.equinox.p2.name' value='Conan C++ Management Tools (CMT)'/>
+        <property name='org.eclipse.equinox.p2.description' value='Complete Conan 2.x C++ integration for Eclipse: Python venv management,&#xA;      incremental builder with CMake/CDT hooks, global &amp; project remote registries&#xA;      and profiles, package update checker &amp; upgrader, workspace dependency tree view,&#xA;      conanfile.py/conanfile.txt editors with highlighting, autocomplete, quick fixes,&#xA;      snippets, and interactive cheat sheets.'/>
+        <property name='org.eclipse.equinox.p2.provider' value='Eclipse CMT Conan Project'/>
+        <property name='maven-groupId' value='org.eclipse.cmt.conan'/>
+        <property name='maven-artifactId' value='org.eclipse.cmt.conan.feature'/>
+        <property name='maven-version' value='0.1.0-SNAPSHOT'/>
+        <property name='maven-type' value='eclipse-feature'/>
+      </properties>
+      <provides size='3'>
+        <provided namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.feature.feature.jar' version='0.1.0.202612170826'/>
+        <provided namespace='org.eclipse.equinox.p2.eclipse.type' name='feature' version='1.0.0'/>
+        <provided namespace='org.eclipse.update.feature' name='org.eclipse.cmt.conan.feature' version='0.1.0.202612170826'/>
+      </provides>
+      <filter>
+        (org.eclipse.update.install.features=true)
+      </filter>
+      <artifacts size='1'>
+        <artifact classifier='org.eclipse.update.feature' id='org.eclipse.cmt.conan.feature' version='0.1.0.202612170826'/>
+      </artifacts>
+      <touchpoint id='org.eclipse.equinox.p2.osgi' version='1.0.0'/>
+      <touchpointData size='1'>
+        <instructions size='1'>
+          <instruction key='zipped'>
+            true
+          </instruction>
+        </instructions>
+      </touchpointData>
+      <licenses size='1'>
+        <license uri='https://www.eclipse.org/legal/epl-2.0/' url='https://www.eclipse.org/legal/epl-2.0/'>
+          Eclipse Public License - v 2.0 (EPL-2.0)
+        </license>
+      </licenses>
+      <copyright>
+        Copyright (c) 2026 Eclipse CMT Conan Project contributors.
+      </copyright>
+    </unit>
     <unit id='org.eclipse.equinox.common' version='3.21.100.v20260829-1451' generation='2'>
       <update id='org.eclipse.equinox.common' range='[0.0.0,3.21.100.v20260829-1451)' severity='0'/>
       <properties size='9'>
@@ -3488,8 +3566,8 @@
         <provided namespace='java.package' name='org.eclipse.core.runtime' version='3.8.0'>
           <properties size='3'>
             <property name='java.package.attribute.common' value='split'/>
-            <property name='java.package.directive.uses' value='org.osgi.framework' type='List'/>
             <property name='java.package.directive.mandatory' value='common' type='List'/>
+            <property name='java.package.directive.uses' value='org.osgi.framework' type='List'/>
           </properties>
         </provided>
         <provided namespace='java.package' name='org.eclipse.core.text' version='3.14.0'/>
@@ -5098,44 +5176,6 @@
         </instructions>
       </touchpointData>
     </unit>
-    <unit id='org.eclipse.cmt.conan.feature.feature.jar' version='0.1.0.202612150111'>
-      <properties size='7'>
-        <property name='org.eclipse.equinox.p2.name' value='Conan C++ Management Tools (CMT)'/>
-        <property name='org.eclipse.equinox.p2.description' value='Complete Conan 2.x C++ integration for Eclipse: Python venv management,&#xA;      incremental builder with CMake/CDT hooks, global &amp; project remote registries&#xA;      and profiles, package update checker &amp; upgrader, workspace dependency tree view,&#xA;      conanfile.py/conanfile.txt editors with highlighting, autocomplete, quick fixes,&#xA;      snippets, and interactive cheat sheets.'/>
-        <property name='org.eclipse.equinox.p2.provider' value='Eclipse CMT Conan Project'/>
-        <property name='maven-groupId' value='org.eclipse.cmt.conan'/>
-        <property name='maven-artifactId' value='org.eclipse.cmt.conan.feature'/>
-        <property name='maven-version' value='0.1.0-SNAPSHOT'/>
-        <property name='maven-type' value='eclipse-feature'/>
-      </properties>
-      <provides size='3'>
-        <provided namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.feature.feature.jar' version='0.1.0.202612150111'/>
-        <provided namespace='org.eclipse.equinox.p2.eclipse.type' name='feature' version='1.0.0'/>
-        <provided namespace='org.eclipse.update.feature' name='org.eclipse.cmt.conan.feature' version='0.1.0.202612150111'/>
-      </provides>
-      <filter>
-        (org.eclipse.update.install.features=true)
-      </filter>
-      <artifacts size='1'>
-        <artifact classifier='org.eclipse.update.feature' id='org.eclipse.cmt.conan.feature' version='0.1.0.202612150111'/>
-      </artifacts>
-      <touchpoint id='org.eclipse.equinox.p2.osgi' version='1.0.0'/>
-      <touchpointData size='1'>
-        <instructions size='1'>
-          <instruction key='zipped'>
-            true
-          </instruction>
-        </instructions>
-      </touchpointData>
-      <licenses size='1'>
-        <license uri='https://www.eclipse.org/legal/epl-2.0/' url='https://www.eclipse.org/legal/epl-2.0/'>
-          Eclipse Public License - v 2.0 (EPL-2.0)
-        </license>
-      </licenses>
-      <copyright>
-        Copyright (c) 2026 Eclipse CMT Conan Project contributors.
-      </copyright>
-    </unit>
     <unit id='org.eclipse.ui.console.source' version='3.17.200.v20261101-1500' singleton='false'>
       <update id='org.eclipse.ui.console.source' range='[0.0.0,3.17.200.v20261101-1500)' severity='0'/>
       <properties size='10'>
@@ -5432,59 +5472,6 @@
         </instructions>
       </touchpointData>
     </unit>
-    <unit id='org.eclipse.cmt.conan.builder' version='0.1.0.202612150111' generation='2'>
-      <update id='org.eclipse.cmt.conan.builder' range='[0.0.0,0.1.0.202612150111)' severity='0'/>
-      <properties size='6'>
-        <property name='org.eclipse.equinox.p2.name' value='Eclipse CMT Conan C++ Builder'/>
-        <property name='org.eclipse.equinox.p2.provider' value='Eclipse CMT Conan Project'/>
-        <property name='maven-groupId' value='org.eclipse.cmt.conan'/>
-        <property name='maven-artifactId' value='org.eclipse.cmt.conan.builder'/>
-        <property name='maven-version' value='0.1.0-SNAPSHOT'/>
-        <property name='maven-type' value='eclipse-plugin'/>
-      </properties>
-      <provides size='7'>
-        <provided namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.builder' version='0.1.0.202612150111'/>
-        <provided namespace='osgi.bundle' name='org.eclipse.cmt.conan.builder' version='0.1.0.202612150111'/>
-        <provided namespace='java.package' name='org.eclipse.cmt.conan.builder' version='0.0.0'/>
-        <provided namespace='java.package' name='org.eclipse.cmt.conan.builder.hooks' version='0.0.0'/>
-        <provided namespace='java.package' name='org.eclipse.cmt.conan.builder.integrations' version='0.0.0'/>
-        <provided namespace='osgi.identity' name='org.eclipse.cmt.conan.builder' version='0.1.0.202612150111'>
-          <properties size='1'>
-            <property name='type' value='osgi.bundle'/>
-          </properties>
-        </provided>
-        <provided namespace='org.eclipse.equinox.p2.eclipse.type' name='bundle' version='1.0.0'/>
-      </provides>
-      <requires size='5'>
-        <required namespace='osgi.bundle' name='org.eclipse.core.runtime' range='0.0.0'/>
-        <required namespace='osgi.bundle' name='org.eclipse.core.resources' range='0.0.0'/>
-        <required namespace='osgi.bundle' name='org.eclipse.cmt.conan.core' range='0.0.0'/>
-        <requiredProperties namespace='osgi.ee' match='(&amp;(osgi.ee=JavaSE)(version=25))'>
-          <filter>
-            (!(org.eclipse.equinox.p2.disable.require.capability.osgi.ee=true))
-          </filter>
-          <description>
-            org.eclipse.cmt.conan.builder
-          </description>
-        </requiredProperties>
-        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.builder.source' range='[0.1.0.202612150111,0.1.0.202612150111]' optional='true'>
-          <filter>
-            (org.eclipse.update.install.sources=true)
-          </filter>
-        </required>
-      </requires>
-      <artifacts size='1'>
-        <artifact classifier='osgi.bundle' id='org.eclipse.cmt.conan.builder' version='0.1.0.202612150111'/>
-      </artifacts>
-      <touchpoint id='org.eclipse.equinox.p2.osgi' version='1.0.0'/>
-      <touchpointData size='1'>
-        <instructions size='1'>
-          <instruction key='manifest'>
-            Bundle-SymbolicName: org.eclipse.cmt.conan.builder;singleton:=true&#xA;Bundle-Version: 0.1.0.202612150111
-          </instruction>
-        </instructions>
-      </touchpointData>
-    </unit>
     <unit id='org.eclipse.ui.workbench.texteditor' version='3.20.300.v20261103-1321' generation='2'>
       <update id='org.eclipse.ui.workbench.texteditor' range='[0.0.0,3.20.300.v20261103-1321)' severity='0'/>
       <properties size='9'>
@@ -5615,65 +5602,6 @@
         <instructions size='1'>
           <instruction key='manifest'>
             Bundle-SymbolicName: org.eclipse.ui.navigator.source&#xA;Bundle-Version: 3.14.300.v20261103-1321
-          </instruction>
-        </instructions>
-      </touchpointData>
-    </unit>
-    <unit id='org.eclipse.cmt.conan.launch' version='0.1.0.202612150111' generation='2'>
-      <update id='org.eclipse.cmt.conan.launch' range='[0.0.0,0.1.0.202612150111)' severity='0'/>
-      <properties size='6'>
-        <property name='org.eclipse.equinox.p2.name' value='Eclipse CMT Conan Launch &amp; Remote GDB Debugging'/>
-        <property name='org.eclipse.equinox.p2.provider' value='Eclipse CMT Conan Project'/>
-        <property name='maven-groupId' value='org.eclipse.cmt.conan'/>
-        <property name='maven-artifactId' value='org.eclipse.cmt.conan.launch'/>
-        <property name='maven-version' value='0.1.0-SNAPSHOT'/>
-        <property name='maven-type' value='eclipse-plugin'/>
-      </properties>
-      <provides size='7'>
-        <provided namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.launch' version='0.1.0.202612150111'/>
-        <provided namespace='osgi.bundle' name='org.eclipse.cmt.conan.launch' version='0.1.0.202612150111'/>
-        <provided namespace='java.package' name='org.eclipse.cmt.conan.launch' version='0.0.0'/>
-        <provided namespace='java.package' name='org.eclipse.cmt.conan.launch.gdb' version='0.0.0'/>
-        <provided namespace='java.package' name='org.eclipse.cmt.conan.launch.ui' version='0.0.0'/>
-        <provided namespace='osgi.identity' name='org.eclipse.cmt.conan.launch' version='0.1.0.202612150111'>
-          <properties size='1'>
-            <property name='type' value='osgi.bundle'/>
-          </properties>
-        </provided>
-        <provided namespace='org.eclipse.equinox.p2.eclipse.type' name='bundle' version='1.0.0'/>
-      </provides>
-      <requires size='11'>
-        <required namespace='osgi.bundle' name='org.eclipse.core.runtime' range='0.0.0'/>
-        <required namespace='osgi.bundle' name='org.eclipse.core.resources' range='0.0.0'/>
-        <required namespace='osgi.bundle' name='org.eclipse.core.expressions' range='0.0.0'/>
-        <required namespace='osgi.bundle' name='org.eclipse.debug.core' range='0.0.0'/>
-        <required namespace='osgi.bundle' name='org.eclipse.debug.ui' range='0.0.0'/>
-        <required namespace='osgi.bundle' name='org.eclipse.ui' range='0.0.0'/>
-        <required namespace='osgi.bundle' name='org.eclipse.cmt.conan.core' range='0.0.0'/>
-        <required namespace='osgi.bundle' name='org.eclipse.cmt.conan.builder' range='0.0.0'/>
-        <required namespace='osgi.bundle' name='org.eclipse.cmt.conan.ui' range='0.0.0'/>
-        <requiredProperties namespace='osgi.ee' match='(&amp;(osgi.ee=JavaSE)(version=25))'>
-          <filter>
-            (!(org.eclipse.equinox.p2.disable.require.capability.osgi.ee=true))
-          </filter>
-          <description>
-            org.eclipse.cmt.conan.launch
-          </description>
-        </requiredProperties>
-        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.launch.source' range='[0.1.0.202612150111,0.1.0.202612150111]' optional='true'>
-          <filter>
-            (org.eclipse.update.install.sources=true)
-          </filter>
-        </required>
-      </requires>
-      <artifacts size='1'>
-        <artifact classifier='osgi.bundle' id='org.eclipse.cmt.conan.launch' version='0.1.0.202612150111'/>
-      </artifacts>
-      <touchpoint id='org.eclipse.equinox.p2.osgi' version='1.0.0'/>
-      <touchpointData size='1'>
-        <instructions size='1'>
-          <instruction key='manifest'>
-            Bundle-SymbolicName: org.eclipse.cmt.conan.launch;singleton:=true&#xA;Bundle-Version: 0.1.0.202612150111
           </instruction>
         </instructions>
       </touchpointData>
@@ -7940,70 +7868,92 @@
         </instructions>
       </touchpointData>
     </unit>
-    <unit id='org.eclipse.cmt.conan.ui' version='0.1.0.202612150111' generation='2'>
-      <update id='org.eclipse.cmt.conan.ui' range='[0.0.0,0.1.0.202612150111)' severity='0'/>
-      <properties size='6'>
-        <property name='org.eclipse.equinox.p2.name' value='Eclipse CMT Conan C++ UI'/>
+    <unit id='org.eclipse.cmt.conan.feature.feature.group' version='0.1.0.202612170826' singleton='false'>
+      <update id='org.eclipse.cmt.conan.feature.feature.group' range='[0.0.0,0.1.0.202612170826)' severity='0'/>
+      <properties size='8'>
+        <property name='org.eclipse.equinox.p2.name' value='Conan C++ Management Tools (CMT)'/>
+        <property name='org.eclipse.equinox.p2.description' value='Complete Conan 2.x C++ integration for Eclipse: Python venv management,&#xA;      incremental builder with CMake/CDT hooks, global &amp; project remote registries&#xA;      and profiles, package update checker &amp; upgrader, workspace dependency tree view,&#xA;      conanfile.py/conanfile.txt editors with highlighting, autocomplete, quick fixes,&#xA;      snippets, and interactive cheat sheets.'/>
         <property name='org.eclipse.equinox.p2.provider' value='Eclipse CMT Conan Project'/>
+        <property name='org.eclipse.equinox.p2.type.group' value='true'/>
         <property name='maven-groupId' value='org.eclipse.cmt.conan'/>
-        <property name='maven-artifactId' value='org.eclipse.cmt.conan.ui'/>
+        <property name='maven-artifactId' value='org.eclipse.cmt.conan.feature'/>
         <property name='maven-version' value='0.1.0-SNAPSHOT'/>
-        <property name='maven-type' value='eclipse-plugin'/>
+        <property name='maven-type' value='eclipse-feature'/>
       </properties>
-      <provides size='12'>
-        <provided namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.ui' version='0.1.0.202612150111'/>
-        <provided namespace='osgi.bundle' name='org.eclipse.cmt.conan.ui' version='0.1.0.202612150111'/>
-        <provided namespace='java.package' name='org.eclipse.cmt.conan.ui' version='0.0.0'/>
-        <provided namespace='java.package' name='org.eclipse.cmt.conan.ui.console' version='0.0.0'/>
-        <provided namespace='java.package' name='org.eclipse.cmt.conan.ui.dialogs' version='0.0.0'/>
-        <provided namespace='java.package' name='org.eclipse.cmt.conan.ui.handlers' version='0.0.0'/>
-        <provided namespace='java.package' name='org.eclipse.cmt.conan.ui.preferences' version='0.0.0'/>
-        <provided namespace='java.package' name='org.eclipse.cmt.conan.ui.properties' version='0.0.0'/>
-        <provided namespace='java.package' name='org.eclipse.cmt.conan.ui.views' version='0.0.0'/>
-        <provided namespace='java.package' name='org.eclipse.cmt.conan.ui.wizards' version='0.0.0'/>
-        <provided namespace='osgi.identity' name='org.eclipse.cmt.conan.ui' version='0.1.0.202612150111'>
-          <properties size='1'>
-            <property name='type' value='osgi.bundle'/>
-          </properties>
-        </provided>
-        <provided namespace='org.eclipse.equinox.p2.eclipse.type' name='bundle' version='1.0.0'/>
+      <provides size='1'>
+        <provided namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.feature.feature.group' version='0.1.0.202612170826'/>
       </provides>
-      <requires size='12'>
-        <required namespace='osgi.bundle' name='org.eclipse.ui' range='0.0.0'/>
-        <required namespace='osgi.bundle' name='org.eclipse.ui.ide' range='0.0.0'/>
-        <required namespace='osgi.bundle' name='org.eclipse.ui.console' range='0.0.0'/>
-        <required namespace='osgi.bundle' name='org.eclipse.ui.editors' range='0.0.0'/>
-        <required namespace='osgi.bundle' name='org.eclipse.jface.text' range='0.0.0'/>
-        <required namespace='osgi.bundle' name='org.eclipse.core.runtime' range='0.0.0'/>
-        <required namespace='osgi.bundle' name='org.eclipse.core.resources' range='0.0.0'/>
-        <required namespace='osgi.bundle' name='org.eclipse.core.expressions' range='0.0.0'/>
-        <required namespace='osgi.bundle' name='org.eclipse.cmt.conan.core' range='0.0.0'/>
-        <required namespace='osgi.bundle' name='org.eclipse.cmt.conan.builder' range='0.0.0'/>
-        <requiredProperties namespace='osgi.ee' match='(&amp;(osgi.ee=JavaSE)(version=25))'>
+      <requires size='17'>
+        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.core.runtime' range='0.0.0'>
           <filter>
-            (!(org.eclipse.equinox.p2.disable.require.capability.osgi.ee=true))
+            (!(org.eclipse.equinox.p2.exclude.import=true))
           </filter>
-          <description>
-            org.eclipse.cmt.conan.ui
-          </description>
-        </requiredProperties>
-        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.ui.source' range='[0.1.0.202612150111,0.1.0.202612150111]' optional='true'>
+        </required>
+        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.core.resources' range='0.0.0'>
           <filter>
-            (org.eclipse.update.install.sources=true)
+            (!(org.eclipse.equinox.p2.exclude.import=true))
+          </filter>
+        </required>
+        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.ui' range='0.0.0'>
+          <filter>
+            (!(org.eclipse.equinox.p2.exclude.import=true))
+          </filter>
+        </required>
+        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.ui.ide' range='0.0.0'>
+          <filter>
+            (!(org.eclipse.equinox.p2.exclude.import=true))
+          </filter>
+        </required>
+        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.ui.editors' range='0.0.0'>
+          <filter>
+            (!(org.eclipse.equinox.p2.exclude.import=true))
+          </filter>
+        </required>
+        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.ui.console' range='0.0.0'>
+          <filter>
+            (!(org.eclipse.equinox.p2.exclude.import=true))
+          </filter>
+        </required>
+        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.ui.cheatsheets' range='0.0.0'>
+          <filter>
+            (!(org.eclipse.equinox.p2.exclude.import=true))
+          </filter>
+        </required>
+        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.jface.text' range='0.0.0'>
+          <filter>
+            (!(org.eclipse.equinox.p2.exclude.import=true))
+          </filter>
+        </required>
+        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.debug.core' range='0.0.0'>
+          <filter>
+            (!(org.eclipse.equinox.p2.exclude.import=true))
+          </filter>
+        </required>
+        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.debug.ui' range='0.0.0'>
+          <filter>
+            (!(org.eclipse.equinox.p2.exclude.import=true))
+          </filter>
+        </required>
+        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.core' range='[0.1.0.202612170826,0.1.0.202612170826]'/>
+        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.builder' range='[0.1.0.202612170826,0.1.0.202612170826]'/>
+        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.ui' range='[0.1.0.202612170826,0.1.0.202612170826]'/>
+        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.editors' range='[0.1.0.202612170826,0.1.0.202612170826]'/>
+        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.cheatsheets' range='[0.1.0.202612170826,0.1.0.202612170826]'/>
+        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.launch' range='[0.1.0.202612170826,0.1.0.202612170826]'/>
+        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.feature.feature.jar' range='[0.1.0.202612170826,0.1.0.202612170826]'>
+          <filter>
+            (org.eclipse.update.install.features=true)
           </filter>
         </required>
       </requires>
-      <artifacts size='1'>
-        <artifact classifier='osgi.bundle' id='org.eclipse.cmt.conan.ui' version='0.1.0.202612150111'/>
-      </artifacts>
-      <touchpoint id='org.eclipse.equinox.p2.osgi' version='1.0.0'/>
-      <touchpointData size='1'>
-        <instructions size='1'>
-          <instruction key='manifest'>
-            Bundle-SymbolicName: org.eclipse.cmt.conan.ui;singleton:=true&#xA;Bundle-Version: 0.1.0.202612150111
-          </instruction>
-        </instructions>
-      </touchpointData>
+      <licenses size='1'>
+        <license uri='https://www.eclipse.org/legal/epl-2.0/' url='https://www.eclipse.org/legal/epl-2.0/'>
+          Eclipse Public License - v 2.0 (EPL-2.0)
+        </license>
+      </licenses>
+      <copyright>
+        Copyright (c) 2026 Eclipse CMT Conan Project contributors.
+      </copyright>
     </unit>
     <unit id='org.eclipse.equinox.p2.repository' version='2.9.800.v20260730-1413' generation='2'>
       <update id='org.eclipse.equinox.p2.repository' range='[0.0.0,2.9.800.v20260730-1413)' severity='0'/>
@@ -8206,59 +8156,6 @@
         </instructions>
       </touchpointData>
     </unit>
-    <unit id='org.eclipse.cmt.conan.cheatsheets' version='0.1.0.202612150111' generation='2'>
-      <update id='org.eclipse.cmt.conan.cheatsheets' range='[0.0.0,0.1.0.202612150111)' severity='0'/>
-      <properties size='6'>
-        <property name='org.eclipse.equinox.p2.name' value='Eclipse CMT Conan C++ Cheat Sheets'/>
-        <property name='org.eclipse.equinox.p2.provider' value='Eclipse CMT Conan Project'/>
-        <property name='maven-groupId' value='org.eclipse.cmt.conan'/>
-        <property name='maven-artifactId' value='org.eclipse.cmt.conan.cheatsheets'/>
-        <property name='maven-version' value='0.1.0-SNAPSHOT'/>
-        <property name='maven-type' value='eclipse-plugin'/>
-      </properties>
-      <provides size='5'>
-        <provided namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.cheatsheets' version='0.1.0.202612150111'/>
-        <provided namespace='osgi.bundle' name='org.eclipse.cmt.conan.cheatsheets' version='0.1.0.202612150111'/>
-        <provided namespace='java.package' name='org.eclipse.cmt.conan.cheatsheets.actions' version='0.0.0'/>
-        <provided namespace='osgi.identity' name='org.eclipse.cmt.conan.cheatsheets' version='0.1.0.202612150111'>
-          <properties size='1'>
-            <property name='type' value='osgi.bundle'/>
-          </properties>
-        </provided>
-        <provided namespace='org.eclipse.equinox.p2.eclipse.type' name='bundle' version='1.0.0'/>
-      </provides>
-      <requires size='7'>
-        <required namespace='osgi.bundle' name='org.eclipse.ui' range='0.0.0'/>
-        <required namespace='osgi.bundle' name='org.eclipse.ui.cheatsheets' range='0.0.0'/>
-        <required namespace='osgi.bundle' name='org.eclipse.core.runtime' range='0.0.0'/>
-        <required namespace='osgi.bundle' name='org.eclipse.cmt.conan.core' range='0.0.0'/>
-        <required namespace='osgi.bundle' name='org.eclipse.cmt.conan.ui' range='0.0.0'/>
-        <requiredProperties namespace='osgi.ee' match='(&amp;(osgi.ee=JavaSE)(version=25))'>
-          <filter>
-            (!(org.eclipse.equinox.p2.disable.require.capability.osgi.ee=true))
-          </filter>
-          <description>
-            org.eclipse.cmt.conan.cheatsheets
-          </description>
-        </requiredProperties>
-        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.cheatsheets.source' range='[0.1.0.202612150111,0.1.0.202612150111]' optional='true'>
-          <filter>
-            (org.eclipse.update.install.sources=true)
-          </filter>
-        </required>
-      </requires>
-      <artifacts size='1'>
-        <artifact classifier='osgi.bundle' id='org.eclipse.cmt.conan.cheatsheets' version='0.1.0.202612150111'/>
-      </artifacts>
-      <touchpoint id='org.eclipse.equinox.p2.osgi' version='1.0.0'/>
-      <touchpointData size='1'>
-        <instructions size='1'>
-          <instruction key='manifest'>
-            Bundle-SymbolicName: org.eclipse.cmt.conan.cheatsheets;singleton:=true&#xA;Bundle-Version: 0.1.0.202612150111
-          </instruction>
-        </instructions>
-      </touchpointData>
-    </unit>
     <unit id='org.eclipse.e4.ui.workbench.renderers.swt.source' version='0.18.200.v20261117-1210' singleton='false'>
       <update id='org.eclipse.e4.ui.workbench.renderers.swt.source' range='[0.0.0,0.18.200.v20261117-1210)' severity='0'/>
       <properties size='10'>
@@ -8322,9 +8219,9 @@
         </provided>
         <provided namespace='org.eclipse.emf.ecore.generated_package' name='org.eclipse.emf.ecore.change_2.18.0.v20260704-1256-1' version='0.0.0'>
           <properties size='3'>
-            <property name='class' value='org.eclipse.emf.ecore.change.ChangePackage'/>
-            <property name='genModel' value='model/Change.genmodel'/>
             <property name='uri' value='http://www.eclipse.org/emf/2003/Change'/>
+            <property name='genModel' value='model/Change.genmodel'/>
+            <property name='class' value='org.eclipse.emf.ecore.change.ChangePackage'/>
           </properties>
         </provided>
         <provided namespace='org.eclipse.equinox.p2.eclipse.type' name='bundle' version='1.0.0'/>
@@ -8674,68 +8571,6 @@
         <instructions size='1'>
           <instruction key='manifest'>
             Bundle-SymbolicName: bcutil&#xA;Bundle-Version: 1.87
-          </instruction>
-        </instructions>
-      </touchpointData>
-    </unit>
-    <unit id='org.eclipse.cmt.conan.core' version='0.1.0.202612150111' generation='2'>
-      <update id='org.eclipse.cmt.conan.core' range='[0.0.0,0.1.0.202612150111)' severity='0'/>
-      <properties size='6'>
-        <property name='org.eclipse.equinox.p2.name' value='Eclipse CMT Conan C++ Core'/>
-        <property name='org.eclipse.equinox.p2.provider' value='Eclipse CMT Conan Project'/>
-        <property name='maven-groupId' value='org.eclipse.cmt.conan'/>
-        <property name='maven-artifactId' value='org.eclipse.cmt.conan.core'/>
-        <property name='maven-version' value='0.1.0-SNAPSHOT'/>
-        <property name='maven-type' value='eclipse-plugin'/>
-      </properties>
-      <provides size='17'>
-        <provided namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.core' version='0.1.0.202612150111'/>
-        <provided namespace='osgi.bundle' name='org.eclipse.cmt.conan.core' version='0.1.0.202612150111'/>
-        <provided namespace='java.package' name='org.eclipse.cmt.conan.core' version='0.0.0'/>
-        <provided namespace='java.package' name='org.eclipse.cmt.conan.core.cli' version='0.0.0'/>
-        <provided namespace='java.package' name='org.eclipse.cmt.conan.core.env' version='0.0.0'/>
-        <provided namespace='java.package' name='org.eclipse.cmt.conan.core.extensions' version='0.0.0'/>
-        <provided namespace='java.package' name='org.eclipse.cmt.conan.core.json' version='0.0.0'/>
-        <provided namespace='java.package' name='org.eclipse.cmt.conan.core.model' version='0.0.0'/>
-        <provided namespace='java.package' name='org.eclipse.cmt.conan.core.preferences' version='0.0.0'/>
-        <provided namespace='java.package' name='org.eclipse.cmt.conan.core.profile' version='0.0.0'/>
-        <provided namespace='java.package' name='org.eclipse.cmt.conan.core.remote' version='0.0.0'/>
-        <provided namespace='java.package' name='org.eclipse.cmt.conan.core.target' version='0.0.0'/>
-        <provided namespace='java.package' name='org.eclipse.cmt.conan.core.testing' version='0.0.0'/>
-        <provided namespace='java.package' name='org.eclipse.cmt.conan.core.toolchain' version='0.0.0'/>
-        <provided namespace='java.package' name='org.eclipse.cmt.conan.core.updates' version='0.0.0'/>
-        <provided namespace='osgi.identity' name='org.eclipse.cmt.conan.core' version='0.1.0.202612150111'>
-          <properties size='1'>
-            <property name='type' value='osgi.bundle'/>
-          </properties>
-        </provided>
-        <provided namespace='org.eclipse.equinox.p2.eclipse.type' name='bundle' version='1.0.0'/>
-      </provides>
-      <requires size='4'>
-        <required namespace='osgi.bundle' name='org.eclipse.core.runtime' range='0.0.0'/>
-        <required namespace='osgi.bundle' name='org.eclipse.core.resources' range='0.0.0'/>
-        <requiredProperties namespace='osgi.ee' match='(&amp;(osgi.ee=JavaSE)(version=25))'>
-          <filter>
-            (!(org.eclipse.equinox.p2.disable.require.capability.osgi.ee=true))
-          </filter>
-          <description>
-            org.eclipse.cmt.conan.core
-          </description>
-        </requiredProperties>
-        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.core.source' range='[0.1.0.202612150111,0.1.0.202612150111]' optional='true'>
-          <filter>
-            (org.eclipse.update.install.sources=true)
-          </filter>
-        </required>
-      </requires>
-      <artifacts size='1'>
-        <artifact classifier='osgi.bundle' id='org.eclipse.cmt.conan.core' version='0.1.0.202612150111'/>
-      </artifacts>
-      <touchpoint id='org.eclipse.equinox.p2.osgi' version='1.0.0'/>
-      <touchpointData size='1'>
-        <instructions size='1'>
-          <instruction key='manifest'>
-            Bundle-SymbolicName: org.eclipse.cmt.conan.core;singleton:=true&#xA;Bundle-Version: 0.1.0.202612150111
           </instruction>
         </instructions>
       </touchpointData>
@@ -9246,6 +9081,59 @@
         <instructions size='1'>
           <instruction key='manifest'>
             Bundle-SymbolicName: org.eclipse.ui.workbench.texteditor.source&#xA;Bundle-Version: 3.20.300.v20261103-1321
+          </instruction>
+        </instructions>
+      </touchpointData>
+    </unit>
+    <unit id='org.eclipse.cmt.conan.builder' version='0.1.0.202612170826' generation='2'>
+      <update id='org.eclipse.cmt.conan.builder' range='[0.0.0,0.1.0.202612170826)' severity='0'/>
+      <properties size='6'>
+        <property name='org.eclipse.equinox.p2.name' value='Eclipse CMT Conan C++ Builder'/>
+        <property name='org.eclipse.equinox.p2.provider' value='Eclipse CMT Conan Project'/>
+        <property name='maven-groupId' value='org.eclipse.cmt.conan'/>
+        <property name='maven-artifactId' value='org.eclipse.cmt.conan.builder'/>
+        <property name='maven-version' value='0.1.0-SNAPSHOT'/>
+        <property name='maven-type' value='eclipse-plugin'/>
+      </properties>
+      <provides size='7'>
+        <provided namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.builder' version='0.1.0.202612170826'/>
+        <provided namespace='osgi.bundle' name='org.eclipse.cmt.conan.builder' version='0.1.0.202612170826'/>
+        <provided namespace='java.package' name='org.eclipse.cmt.conan.builder' version='0.0.0'/>
+        <provided namespace='java.package' name='org.eclipse.cmt.conan.builder.hooks' version='0.0.0'/>
+        <provided namespace='java.package' name='org.eclipse.cmt.conan.builder.integrations' version='0.0.0'/>
+        <provided namespace='osgi.identity' name='org.eclipse.cmt.conan.builder' version='0.1.0.202612170826'>
+          <properties size='1'>
+            <property name='type' value='osgi.bundle'/>
+          </properties>
+        </provided>
+        <provided namespace='org.eclipse.equinox.p2.eclipse.type' name='bundle' version='1.0.0'/>
+      </provides>
+      <requires size='5'>
+        <required namespace='osgi.bundle' name='org.eclipse.core.runtime' range='0.0.0'/>
+        <required namespace='osgi.bundle' name='org.eclipse.core.resources' range='0.0.0'/>
+        <required namespace='osgi.bundle' name='org.eclipse.cmt.conan.core' range='0.0.0'/>
+        <requiredProperties namespace='osgi.ee' match='(&amp;(osgi.ee=JavaSE)(version=25))'>
+          <filter>
+            (!(org.eclipse.equinox.p2.disable.require.capability.osgi.ee=true))
+          </filter>
+          <description>
+            org.eclipse.cmt.conan.builder
+          </description>
+        </requiredProperties>
+        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.builder.source' range='[0.1.0.202612170826,0.1.0.202612170826]' optional='true'>
+          <filter>
+            (org.eclipse.update.install.sources=true)
+          </filter>
+        </required>
+      </requires>
+      <artifacts size='1'>
+        <artifact classifier='osgi.bundle' id='org.eclipse.cmt.conan.builder' version='0.1.0.202612170826'/>
+      </artifacts>
+      <touchpoint id='org.eclipse.equinox.p2.osgi' version='1.0.0'/>
+      <touchpointData size='1'>
+        <instructions size='1'>
+          <instruction key='manifest'>
+            Bundle-SymbolicName: org.eclipse.cmt.conan.builder;singleton:=true&#xA;Bundle-Version: 0.1.0.202612170826
           </instruction>
         </instructions>
       </touchpointData>
@@ -10260,8 +10148,8 @@
         <provided namespace='java.package' name='org.eclipse.core.internal.registry.spi' version='0.0.0'/>
         <provided namespace='java.package' name='org.eclipse.core.runtime' version='3.7.0'>
           <properties size='3'>
-            <property name='java.package.directive.uses' value='org.eclipse.core.runtime.spi,org.osgi.framework' type='List'/>
             <property name='java.package.directive.mandatory' value='registry' type='List'/>
+            <property name='java.package.directive.uses' value='org.eclipse.core.runtime.spi,org.osgi.framework' type='List'/>
             <property name='java.package.attribute.registry' value='split'/>
           </properties>
         </provided>
@@ -10703,23 +10591,23 @@
         <provided namespace='java.package' name='com.sun.net.httpserver' version='0.0.0'/>
         <provided namespace='java.package' name='com.sun.jdi.connect' version='0.0.0'/>
         <provided namespace='java.package' name='org.w3c.dom.events' version='0.0.0'/>
-        <provided namespace='java.package' name='javax.swing.plaf' version='0.0.0'/>
-        <provided namespace='java.package' name='javax.swing.text.html' version='0.0.0'/>
         <provided namespace='java.package' name='java.lang.foreign' version='0.0.0'/>
         <provided namespace='java.package' name='java.awt.datatransfer' version='0.0.0'/>
+        <provided namespace='java.package' name='javax.swing.text.html' version='0.0.0'/>
+        <provided namespace='java.package' name='javax.swing.plaf' version='0.0.0'/>
         <provided namespace='java.package' name='com.sun.jdi.event' version='0.0.0'/>
         <provided namespace='java.package' name='jdk.dynalink' version='0.0.0'/>
         <provided namespace='java.package' name='javax.swing.plaf.metal' version='0.0.0'/>
         <provided namespace='java.package' name='java.net.spi' version='0.0.0'/>
         <provided namespace='java.package' name='javax.swing.colorchooser' version='0.0.0'/>
-        <provided namespace='java.package' name='java.util.logging' version='0.0.0'/>
         <provided namespace='java.package' name='javax.xml' version='0.0.0'/>
+        <provided namespace='java.package' name='java.util.logging' version='0.0.0'/>
         <provided namespace='java.package' name='jdk.dynalink.support' version='0.0.0'/>
         <provided namespace='java.package' name='javax.security.auth.x500' version='0.0.0'/>
         <provided namespace='java.package' name='java.util.stream' version='0.0.0'/>
         <provided namespace='java.package' name='java.lang.classfile' version='0.0.0'/>
-        <provided namespace='java.package' name='jdk.jshell.spi' version='0.0.0'/>
         <provided namespace='java.package' name='javax.lang.model' version='0.0.0'/>
+        <provided namespace='java.package' name='jdk.jshell.spi' version='0.0.0'/>
         <provided namespace='java.package' name='java.lang.annotation' version='0.0.0'/>
         <provided namespace='java.package' name='jdk.jfr' version='0.0.0'/>
         <provided namespace='java.package' name='javax.imageio.spi' version='0.0.0'/>
@@ -10729,15 +10617,15 @@
         <provided namespace='java.package' name='javax.security.auth' version='0.0.0'/>
         <provided namespace='java.package' name='java.math' version='0.0.0'/>
         <provided namespace='java.package' name='org.w3c.dom' version='0.0.0'/>
-        <provided namespace='java.package' name='java.awt.geom' version='0.0.0'/>
         <provided namespace='java.package' name='javax.transaction.xa' version='0.0.0'/>
+        <provided namespace='java.package' name='java.awt.geom' version='0.0.0'/>
         <provided namespace='java.package' name='javax.xml.transform.stax' version='0.0.0'/>
         <provided namespace='java.package' name='org.w3c.dom.traversal' version='0.0.0'/>
         <provided namespace='java.package' name='java.awt' version='0.0.0'/>
         <provided namespace='java.package' name='jdk.swing.interop' version='0.0.0'/>
         <provided namespace='java.package' name='java.text' version='0.0.0'/>
-        <provided namespace='java.package' name='javax.swing.undo' version='0.0.0'/>
         <provided namespace='java.package' name='com.sun.management' version='0.0.0'/>
+        <provided namespace='java.package' name='javax.swing.undo' version='0.0.0'/>
         <provided namespace='java.package' name='javax.xml.transform.stream' version='0.0.0'/>
         <provided namespace='java.package' name='javax.xml.datatype' version='0.0.0'/>
         <provided namespace='java.package' name='javax.print' version='0.0.0'/>
@@ -10758,17 +10646,17 @@
         <provided namespace='java.package' name='java.time.format' version='0.0.0'/>
         <provided namespace='java.package' name='java.util.concurrent' version='0.0.0'/>
         <provided namespace='java.package' name='javax.security.auth.spi' version='0.0.0'/>
-        <provided namespace='java.package' name='javax.sound.sampled' version='0.0.0'/>
         <provided namespace='java.package' name='java.rmi.server' version='0.0.0'/>
-        <provided namespace='java.package' name='javax.xml.parsers' version='0.0.0'/>
+        <provided namespace='java.package' name='javax.sound.sampled' version='0.0.0'/>
         <provided namespace='java.package' name='javax.sql.rowset.serial' version='0.0.0'/>
+        <provided namespace='java.package' name='javax.xml.parsers' version='0.0.0'/>
         <provided namespace='java.package' name='javax.swing.plaf.synth' version='0.0.0'/>
         <provided namespace='java.package' name='javax.swing.plaf.basic' version='0.0.0'/>
         <provided namespace='java.package' name='javax.swing.tree' version='0.0.0'/>
-        <provided namespace='java.package' name='java.util.function' version='0.0.0'/>
         <provided namespace='java.package' name='javax.net' version='0.0.0'/>
-        <provided namespace='java.package' name='java.awt.image.renderable' version='0.0.0'/>
+        <provided namespace='java.package' name='java.util.function' version='0.0.0'/>
         <provided namespace='java.package' name='jdk.dynalink.linker' version='0.0.0'/>
+        <provided namespace='java.package' name='java.awt.image.renderable' version='0.0.0'/>
         <provided namespace='java.package' name='com.sun.nio.file' version='0.0.0'/>
         <provided namespace='java.package' name='org.w3c.dom.ls' version='0.0.0'/>
         <provided namespace='java.package' name='javax.smartcardio' version='0.0.0'/>
@@ -10789,28 +10677,28 @@
         <provided namespace='java.package' name='java.util.concurrent.atomic' version='0.0.0'/>
         <provided namespace='java.package' name='javax.rmi.ssl' version='0.0.0'/>
         <provided namespace='java.package' name='javax.swing.event' version='0.0.0'/>
-        <provided namespace='java.package' name='java.awt.color' version='0.0.0'/>
         <provided namespace='java.package' name='javax.management.openmbean' version='0.0.0'/>
+        <provided namespace='java.package' name='java.awt.color' version='0.0.0'/>
         <provided namespace='java.package' name='javax.swing.text.rtf' version='0.0.0'/>
         <provided namespace='java.package' name='jdk.javadoc.doclet' version='0.0.0'/>
-        <provided namespace='java.package' name='java.awt.print' version='0.0.0'/>
         <provided namespace='java.package' name='javax.xml.crypto' version='0.0.0'/>
+        <provided namespace='java.package' name='java.awt.print' version='0.0.0'/>
         <provided namespace='java.package' name='javax.swing.plaf.multi' version='0.0.0'/>
-        <provided namespace='java.package' name='javax.imageio.event' version='0.0.0'/>
         <provided namespace='java.package' name='java.nio.channels.spi' version='0.0.0'/>
+        <provided namespace='java.package' name='javax.imageio.event' version='0.0.0'/>
         <provided namespace='java.package' name='javax.net.ssl' version='0.0.0'/>
         <provided namespace='java.package' name='java.rmi.registry' version='0.0.0'/>
         <provided namespace='java.package' name='javax.xml.stream.events' version='0.0.0'/>
         <provided namespace='java.package' name='javax.print.attribute' version='0.0.0'/>
         <provided namespace='java.package' name='com.sun.java.accessibility.util' version='0.0.0'/>
-        <provided namespace='java.package' name='javax.swing' version='0.0.0'/>
         <provided namespace='java.package' name='java.nio.file.attribute' version='0.0.0'/>
+        <provided namespace='java.package' name='javax.swing' version='0.0.0'/>
         <provided namespace='java.package' name='jdk.management.jfr' version='0.0.0'/>
         <provided namespace='java.package' name='java.lang.constant' version='0.0.0'/>
         <provided namespace='java.package' name='java.nio' version='0.0.0'/>
         <provided namespace='java.package' name='com.sun.jdi.request' version='0.0.0'/>
-        <provided namespace='java.package' name='java.lang.ref' version='0.0.0'/>
         <provided namespace='java.package' name='java.lang.instrument' version='0.0.0'/>
+        <provided namespace='java.package' name='java.lang.ref' version='0.0.0'/>
         <provided namespace='java.package' name='java.util.regex' version='0.0.0'/>
         <provided namespace='java.package' name='org.ietf.jgss' version='0.0.0'/>
         <provided namespace='java.package' name='javax.sound.midi.spi' version='0.0.0'/>
@@ -10819,9 +10707,9 @@
         <provided namespace='java.package' name='java.lang.reflect' version='0.0.0'/>
         <provided namespace='java.package' name='java.security' version='0.0.0'/>
         <provided namespace='java.package' name='org.xml.sax.helpers' version='0.0.0'/>
+        <provided namespace='java.package' name='com.sun.tools.attach' version='0.0.0'/>
         <provided namespace='java.package' name='javax.naming.ldap.spi' version='0.0.0'/>
         <provided namespace='java.package' name='jdk.jshell' version='0.0.0'/>
-        <provided namespace='java.package' name='com.sun.tools.attach' version='0.0.0'/>
         <provided namespace='java.package' name='javax.print.attribute.standard' version='0.0.0'/>
         <provided namespace='java.package' name='jdk.jshell.tool' version='0.0.0'/>
         <provided namespace='java.package' name='com.sun.tools.jconsole' version='0.0.0'/>
@@ -10830,12 +10718,12 @@
         <provided namespace='java.package' name='jdk.security.jarsigner' version='0.0.0'/>
         <provided namespace='java.package' name='com.sun.security.auth' version='0.0.0'/>
         <provided namespace='java.package' name='javax.security.auth.kerberos' version='0.0.0'/>
-        <provided namespace='java.package' name='javax.crypto' version='0.0.0'/>
         <provided namespace='java.package' name='java.sql' version='0.0.0'/>
+        <provided namespace='java.package' name='javax.crypto' version='0.0.0'/>
         <provided namespace='java.package' name='java.util' version='0.0.0'/>
         <provided namespace='java.package' name='java.lang.classfile.constantpool' version='0.0.0'/>
-        <provided namespace='java.package' name='java.nio.channels' version='0.0.0'/>
         <provided namespace='java.package' name='java.time.temporal' version='0.0.0'/>
+        <provided namespace='java.package' name='java.nio.channels' version='0.0.0'/>
         <provided namespace='java.package' name='org.w3c.dom.stylesheets' version='0.0.0'/>
         <provided namespace='java.package' name='java.nio.charset' version='0.0.0'/>
         <provided namespace='java.package' name='javax.sound.midi' version='0.0.0'/>
@@ -10854,8 +10742,8 @@
         <provided namespace='java.package' name='javax.xml.crypto.dsig' version='0.0.0'/>
         <provided namespace='java.package' name='com.sun.tools.javac' version='0.0.0'/>
         <provided namespace='java.package' name='com.sun.jdi' version='0.0.0'/>
-        <provided namespace='java.package' name='java.nio.charset.spi' version='0.0.0'/>
         <provided namespace='java.package' name='com.sun.security.jgss' version='0.0.0'/>
+        <provided namespace='java.package' name='java.nio.charset.spi' version='0.0.0'/>
         <provided namespace='java.package' name='java.text.spi' version='0.0.0'/>
         <provided namespace='java.package' name='java.util.spi' version='0.0.0'/>
         <provided namespace='java.package' name='javax.management.timer' version='0.0.0'/>
@@ -10875,14 +10763,14 @@
         <provided namespace='java.package' name='javax.management.remote.rmi' version='0.0.0'/>
         <provided namespace='java.package' name='javax.naming.event' version='0.0.0'/>
         <provided namespace='java.package' name='java.util.concurrent.locks' version='0.0.0'/>
-        <provided namespace='java.package' name='javax.swing.plaf.nimbus' version='0.0.0'/>
         <provided namespace='java.package' name='jdk.nio.mapmode' version='0.0.0'/>
+        <provided namespace='java.package' name='javax.swing.plaf.nimbus' version='0.0.0'/>
         <provided namespace='java.package' name='java.awt.event' version='0.0.0'/>
-        <provided namespace='java.package' name='javax.swing.border' version='0.0.0'/>
         <provided namespace='java.package' name='javax.sql.rowset.spi' version='0.0.0'/>
+        <provided namespace='java.package' name='javax.swing.border' version='0.0.0'/>
         <provided namespace='java.package' name='jdk.jfr.consumer' version='0.0.0'/>
-        <provided namespace='java.package' name='javax.imageio.plugins.tiff' version='0.0.0'/>
         <provided namespace='java.package' name='javax.management.remote' version='0.0.0'/>
+        <provided namespace='java.package' name='javax.imageio.plugins.tiff' version='0.0.0'/>
         <provided namespace='java.package' name='org.xml.sax.ext' version='0.0.0'/>
         <provided namespace='java.package' name='sun.reflect' version='0.0.0'/>
         <provided namespace='java.package' name='java.lang.classfile.instruction' version='0.0.0'/>
@@ -10891,8 +10779,8 @@
         <provided namespace='java.package' name='java.lang.runtime' version='0.0.0'/>
         <provided namespace='java.package' name='javax.security.sasl' version='0.0.0'/>
         <provided namespace='java.package' name='com.sun.security.auth.module' version='0.0.0'/>
-        <provided namespace='java.package' name='javax.naming.ldap' version='0.0.0'/>
         <provided namespace='java.package' name='javax.xml.crypto.dom' version='0.0.0'/>
+        <provided namespace='java.package' name='javax.naming.ldap' version='0.0.0'/>
         <provided namespace='java.package' name='java.time.zone' version='0.0.0'/>
         <provided namespace='java.package' name='netscape.javascript' version='0.0.0'/>
         <provided namespace='java.package' name='java.awt.im.spi' version='0.0.0'/>
@@ -10904,8 +10792,8 @@
         <provided namespace='java.package' name='java.lang.module' version='0.0.0'/>
         <provided namespace='java.package' name='com.sun.source.util' version='0.0.0'/>
         <provided namespace='java.package' name='jdk.management' version='0.0.0'/>
-        <provided namespace='java.package' name='java.io' version='0.0.0'/>
         <provided namespace='java.package' name='javax.sql.rowset' version='0.0.0'/>
+        <provided namespace='java.package' name='java.io' version='0.0.0'/>
         <provided namespace='java.package' name='java.util.jar' version='0.0.0'/>
         <provided namespace='java.package' name='javax.crypto.interfaces' version='0.0.0'/>
         <provided namespace='java.package' name='org.w3c.dom.ranges' version='0.0.0'/>
@@ -11024,6 +10912,65 @@
         <instructions size='1'>
           <instruction key='manifest'>
             Bundle-SymbolicName: org.eclipse.ui.cheatsheets; singleton:=true&#xA;Bundle-Version: 3.9.300.v20261103-1017
+          </instruction>
+        </instructions>
+      </touchpointData>
+    </unit>
+    <unit id='org.eclipse.cmt.conan.editors' version='0.1.0.202612170826' generation='2'>
+      <update id='org.eclipse.cmt.conan.editors' range='[0.0.0,0.1.0.202612170826)' severity='0'/>
+      <properties size='6'>
+        <property name='org.eclipse.equinox.p2.name' value='Eclipse CMT Conan Recipe Editors'/>
+        <property name='org.eclipse.equinox.p2.provider' value='Eclipse CMT Conan Project'/>
+        <property name='maven-groupId' value='org.eclipse.cmt.conan'/>
+        <property name='maven-artifactId' value='org.eclipse.cmt.conan.editors'/>
+        <property name='maven-version' value='0.1.0-SNAPSHOT'/>
+        <property name='maven-type' value='eclipse-plugin'/>
+      </properties>
+      <provides size='8'>
+        <provided namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.editors' version='0.1.0.202612170826'/>
+        <provided namespace='osgi.bundle' name='org.eclipse.cmt.conan.editors' version='0.1.0.202612170826'/>
+        <provided namespace='java.package' name='org.eclipse.cmt.conan.editors' version='0.0.0'/>
+        <provided namespace='java.package' name='org.eclipse.cmt.conan.editors.assist' version='0.0.0'/>
+        <provided namespace='java.package' name='org.eclipse.cmt.conan.editors.quickfix' version='0.0.0'/>
+        <provided namespace='java.package' name='org.eclipse.cmt.conan.editors.syntax' version='0.0.0'/>
+        <provided namespace='osgi.identity' name='org.eclipse.cmt.conan.editors' version='0.1.0.202612170826'>
+          <properties size='1'>
+            <property name='type' value='osgi.bundle'/>
+          </properties>
+        </provided>
+        <provided namespace='org.eclipse.equinox.p2.eclipse.type' name='bundle' version='1.0.0'/>
+      </provides>
+      <requires size='10'>
+        <required namespace='osgi.bundle' name='org.eclipse.ui' range='0.0.0'/>
+        <required namespace='osgi.bundle' name='org.eclipse.ui.ide' range='0.0.0'/>
+        <required namespace='osgi.bundle' name='org.eclipse.ui.editors' range='0.0.0'/>
+        <required namespace='osgi.bundle' name='org.eclipse.ui.workbench.texteditor' range='0.0.0'/>
+        <required namespace='osgi.bundle' name='org.eclipse.jface.text' range='0.0.0'/>
+        <required namespace='osgi.bundle' name='org.eclipse.core.runtime' range='0.0.0'/>
+        <required namespace='osgi.bundle' name='org.eclipse.core.resources' range='0.0.0'/>
+        <required namespace='osgi.bundle' name='org.eclipse.cmt.conan.core' range='0.0.0'/>
+        <requiredProperties namespace='osgi.ee' match='(&amp;(osgi.ee=JavaSE)(version=25))'>
+          <filter>
+            (!(org.eclipse.equinox.p2.disable.require.capability.osgi.ee=true))
+          </filter>
+          <description>
+            org.eclipse.cmt.conan.editors
+          </description>
+        </requiredProperties>
+        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.editors.source' range='[0.1.0.202612170826,0.1.0.202612170826]' optional='true'>
+          <filter>
+            (org.eclipse.update.install.sources=true)
+          </filter>
+        </required>
+      </requires>
+      <artifacts size='1'>
+        <artifact classifier='osgi.bundle' id='org.eclipse.cmt.conan.editors' version='0.1.0.202612170826'/>
+      </artifacts>
+      <touchpoint id='org.eclipse.equinox.p2.osgi' version='1.0.0'/>
+      <touchpointData size='1'>
+        <instructions size='1'>
+          <instruction key='manifest'>
+            Bundle-SymbolicName: org.eclipse.cmt.conan.editors;singleton:=true&#xA;Bundle-Version: 0.1.0.202612170826
           </instruction>
         </instructions>
       </touchpointData>
@@ -11733,23 +11680,23 @@
         </provided>
         <provided namespace='org.eclipse.emf.ecore.generated_package' name='org.eclipse.emf.ecore_2.44.0.v20261120-1128-1' version='0.0.0'>
           <properties size='3'>
-            <property name='class' value='org.eclipse.emf.ecore.EcorePackage'/>
-            <property name='genModel' value='model/Ecore.genmodel'/>
             <property name='uri' value='http://www.eclipse.org/emf/2002/Ecore'/>
+            <property name='genModel' value='model/Ecore.genmodel'/>
+            <property name='class' value='org.eclipse.emf.ecore.EcorePackage'/>
           </properties>
         </provided>
         <provided namespace='org.eclipse.emf.ecore.generated_package' name='org.eclipse.emf.ecore_2.44.0.v20261120-1128-2' version='0.0.0'>
           <properties size='3'>
-            <property name='class' value='org.eclipse.emf.ecore.xml.namespace.XMLNamespacePackage'/>
-            <property name='genModel' value='model/XMLNamespace.genmodel'/>
             <property name='uri' value='http://www.w3.org/XML/1998/namespace'/>
+            <property name='genModel' value='model/XMLNamespace.genmodel'/>
+            <property name='class' value='org.eclipse.emf.ecore.xml.namespace.XMLNamespacePackage'/>
           </properties>
         </provided>
         <provided namespace='org.eclipse.emf.ecore.generated_package' name='org.eclipse.emf.ecore_2.44.0.v20261120-1128-3' version='0.0.0'>
           <properties size='3'>
-            <property name='class' value='org.eclipse.emf.ecore.xml.type.XMLTypePackage'/>
-            <property name='genModel' value='model/XMLType.genmodel'/>
             <property name='uri' value='http://www.eclipse.org/emf/2003/XMLType'/>
+            <property name='genModel' value='model/XMLType.genmodel'/>
+            <property name='class' value='org.eclipse.emf.ecore.xml.type.XMLTypePackage'/>
           </properties>
         </provided>
         <provided namespace='org.eclipse.emf.ecore.dynamic_package' name='org.eclipse.emf.ecore_2.44.0.v20261120-1128-4' version='0.0.0'>
@@ -12274,65 +12221,6 @@
         </instructions>
       </touchpointData>
     </unit>
-    <unit id='org.eclipse.cmt.conan.editors' version='0.1.0.202612150111' generation='2'>
-      <update id='org.eclipse.cmt.conan.editors' range='[0.0.0,0.1.0.202612150111)' severity='0'/>
-      <properties size='6'>
-        <property name='org.eclipse.equinox.p2.name' value='Eclipse CMT Conan Recipe Editors'/>
-        <property name='org.eclipse.equinox.p2.provider' value='Eclipse CMT Conan Project'/>
-        <property name='maven-groupId' value='org.eclipse.cmt.conan'/>
-        <property name='maven-artifactId' value='org.eclipse.cmt.conan.editors'/>
-        <property name='maven-version' value='0.1.0-SNAPSHOT'/>
-        <property name='maven-type' value='eclipse-plugin'/>
-      </properties>
-      <provides size='8'>
-        <provided namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.editors' version='0.1.0.202612150111'/>
-        <provided namespace='osgi.bundle' name='org.eclipse.cmt.conan.editors' version='0.1.0.202612150111'/>
-        <provided namespace='java.package' name='org.eclipse.cmt.conan.editors' version='0.0.0'/>
-        <provided namespace='java.package' name='org.eclipse.cmt.conan.editors.assist' version='0.0.0'/>
-        <provided namespace='java.package' name='org.eclipse.cmt.conan.editors.quickfix' version='0.0.0'/>
-        <provided namespace='java.package' name='org.eclipse.cmt.conan.editors.syntax' version='0.0.0'/>
-        <provided namespace='osgi.identity' name='org.eclipse.cmt.conan.editors' version='0.1.0.202612150111'>
-          <properties size='1'>
-            <property name='type' value='osgi.bundle'/>
-          </properties>
-        </provided>
-        <provided namespace='org.eclipse.equinox.p2.eclipse.type' name='bundle' version='1.0.0'/>
-      </provides>
-      <requires size='10'>
-        <required namespace='osgi.bundle' name='org.eclipse.ui' range='0.0.0'/>
-        <required namespace='osgi.bundle' name='org.eclipse.ui.ide' range='0.0.0'/>
-        <required namespace='osgi.bundle' name='org.eclipse.ui.editors' range='0.0.0'/>
-        <required namespace='osgi.bundle' name='org.eclipse.ui.workbench.texteditor' range='0.0.0'/>
-        <required namespace='osgi.bundle' name='org.eclipse.jface.text' range='0.0.0'/>
-        <required namespace='osgi.bundle' name='org.eclipse.core.runtime' range='0.0.0'/>
-        <required namespace='osgi.bundle' name='org.eclipse.core.resources' range='0.0.0'/>
-        <required namespace='osgi.bundle' name='org.eclipse.cmt.conan.core' range='0.0.0'/>
-        <requiredProperties namespace='osgi.ee' match='(&amp;(osgi.ee=JavaSE)(version=25))'>
-          <filter>
-            (!(org.eclipse.equinox.p2.disable.require.capability.osgi.ee=true))
-          </filter>
-          <description>
-            org.eclipse.cmt.conan.editors
-          </description>
-        </requiredProperties>
-        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.editors.source' range='[0.1.0.202612150111,0.1.0.202612150111]' optional='true'>
-          <filter>
-            (org.eclipse.update.install.sources=true)
-          </filter>
-        </required>
-      </requires>
-      <artifacts size='1'>
-        <artifact classifier='osgi.bundle' id='org.eclipse.cmt.conan.editors' version='0.1.0.202612150111'/>
-      </artifacts>
-      <touchpoint id='org.eclipse.equinox.p2.osgi' version='1.0.0'/>
-      <touchpointData size='1'>
-        <instructions size='1'>
-          <instruction key='manifest'>
-            Bundle-SymbolicName: org.eclipse.cmt.conan.editors;singleton:=true&#xA;Bundle-Version: 0.1.0.202612150111
-          </instruction>
-        </instructions>
-      </touchpointData>
-    </unit>
     <unit id='com.sun.jna.platform' version='5.19.1' singleton='false' generation='2'>
       <update id='com.sun.jna.platform' range='[0.0.0,5.19.1)' severity='0'/>
       <properties size='8'>
@@ -12517,6 +12405,121 @@
         <instructions size='1'>
           <instruction key='manifest'>
             Bundle-SymbolicName: org.eclipse.equinox.p2.metadata.repository;singleton:=true&#xA;Bundle-Version: 1.5.900.v20261023-0643
+          </instruction>
+        </instructions>
+      </touchpointData>
+    </unit>
+    <unit id='org.eclipse.cmt.conan.cheatsheets' version='0.1.0.202612170826' generation='2'>
+      <update id='org.eclipse.cmt.conan.cheatsheets' range='[0.0.0,0.1.0.202612170826)' severity='0'/>
+      <properties size='6'>
+        <property name='org.eclipse.equinox.p2.name' value='Eclipse CMT Conan C++ Cheat Sheets'/>
+        <property name='org.eclipse.equinox.p2.provider' value='Eclipse CMT Conan Project'/>
+        <property name='maven-groupId' value='org.eclipse.cmt.conan'/>
+        <property name='maven-artifactId' value='org.eclipse.cmt.conan.cheatsheets'/>
+        <property name='maven-version' value='0.1.0-SNAPSHOT'/>
+        <property name='maven-type' value='eclipse-plugin'/>
+      </properties>
+      <provides size='5'>
+        <provided namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.cheatsheets' version='0.1.0.202612170826'/>
+        <provided namespace='osgi.bundle' name='org.eclipse.cmt.conan.cheatsheets' version='0.1.0.202612170826'/>
+        <provided namespace='java.package' name='org.eclipse.cmt.conan.cheatsheets.actions' version='0.0.0'/>
+        <provided namespace='osgi.identity' name='org.eclipse.cmt.conan.cheatsheets' version='0.1.0.202612170826'>
+          <properties size='1'>
+            <property name='type' value='osgi.bundle'/>
+          </properties>
+        </provided>
+        <provided namespace='org.eclipse.equinox.p2.eclipse.type' name='bundle' version='1.0.0'/>
+      </provides>
+      <requires size='7'>
+        <required namespace='osgi.bundle' name='org.eclipse.ui' range='0.0.0'/>
+        <required namespace='osgi.bundle' name='org.eclipse.ui.cheatsheets' range='0.0.0'/>
+        <required namespace='osgi.bundle' name='org.eclipse.core.runtime' range='0.0.0'/>
+        <required namespace='osgi.bundle' name='org.eclipse.cmt.conan.core' range='0.0.0'/>
+        <required namespace='osgi.bundle' name='org.eclipse.cmt.conan.ui' range='0.0.0'/>
+        <requiredProperties namespace='osgi.ee' match='(&amp;(osgi.ee=JavaSE)(version=25))'>
+          <filter>
+            (!(org.eclipse.equinox.p2.disable.require.capability.osgi.ee=true))
+          </filter>
+          <description>
+            org.eclipse.cmt.conan.cheatsheets
+          </description>
+        </requiredProperties>
+        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.cheatsheets.source' range='[0.1.0.202612170826,0.1.0.202612170826]' optional='true'>
+          <filter>
+            (org.eclipse.update.install.sources=true)
+          </filter>
+        </required>
+      </requires>
+      <artifacts size='1'>
+        <artifact classifier='osgi.bundle' id='org.eclipse.cmt.conan.cheatsheets' version='0.1.0.202612170826'/>
+      </artifacts>
+      <touchpoint id='org.eclipse.equinox.p2.osgi' version='1.0.0'/>
+      <touchpointData size='1'>
+        <instructions size='1'>
+          <instruction key='manifest'>
+            Bundle-SymbolicName: org.eclipse.cmt.conan.cheatsheets;singleton:=true&#xA;Bundle-Version: 0.1.0.202612170826
+          </instruction>
+        </instructions>
+      </touchpointData>
+    </unit>
+    <unit id='org.eclipse.cmt.conan.core' version='0.1.0.202612170826' generation='2'>
+      <update id='org.eclipse.cmt.conan.core' range='[0.0.0,0.1.0.202612170826)' severity='0'/>
+      <properties size='6'>
+        <property name='org.eclipse.equinox.p2.name' value='Eclipse CMT Conan C++ Core'/>
+        <property name='org.eclipse.equinox.p2.provider' value='Eclipse CMT Conan Project'/>
+        <property name='maven-groupId' value='org.eclipse.cmt.conan'/>
+        <property name='maven-artifactId' value='org.eclipse.cmt.conan.core'/>
+        <property name='maven-version' value='0.1.0-SNAPSHOT'/>
+        <property name='maven-type' value='eclipse-plugin'/>
+      </properties>
+      <provides size='17'>
+        <provided namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.core' version='0.1.0.202612170826'/>
+        <provided namespace='osgi.bundle' name='org.eclipse.cmt.conan.core' version='0.1.0.202612170826'/>
+        <provided namespace='java.package' name='org.eclipse.cmt.conan.core' version='0.0.0'/>
+        <provided namespace='java.package' name='org.eclipse.cmt.conan.core.cli' version='0.0.0'/>
+        <provided namespace='java.package' name='org.eclipse.cmt.conan.core.env' version='0.0.0'/>
+        <provided namespace='java.package' name='org.eclipse.cmt.conan.core.extensions' version='0.0.0'/>
+        <provided namespace='java.package' name='org.eclipse.cmt.conan.core.json' version='0.0.0'/>
+        <provided namespace='java.package' name='org.eclipse.cmt.conan.core.model' version='0.0.0'/>
+        <provided namespace='java.package' name='org.eclipse.cmt.conan.core.preferences' version='0.0.0'/>
+        <provided namespace='java.package' name='org.eclipse.cmt.conan.core.profile' version='0.0.0'/>
+        <provided namespace='java.package' name='org.eclipse.cmt.conan.core.remote' version='0.0.0'/>
+        <provided namespace='java.package' name='org.eclipse.cmt.conan.core.target' version='0.0.0'/>
+        <provided namespace='java.package' name='org.eclipse.cmt.conan.core.testing' version='0.0.0'/>
+        <provided namespace='java.package' name='org.eclipse.cmt.conan.core.toolchain' version='0.0.0'/>
+        <provided namespace='java.package' name='org.eclipse.cmt.conan.core.updates' version='0.0.0'/>
+        <provided namespace='osgi.identity' name='org.eclipse.cmt.conan.core' version='0.1.0.202612170826'>
+          <properties size='1'>
+            <property name='type' value='osgi.bundle'/>
+          </properties>
+        </provided>
+        <provided namespace='org.eclipse.equinox.p2.eclipse.type' name='bundle' version='1.0.0'/>
+      </provides>
+      <requires size='4'>
+        <required namespace='osgi.bundle' name='org.eclipse.core.runtime' range='0.0.0'/>
+        <required namespace='osgi.bundle' name='org.eclipse.core.resources' range='0.0.0'/>
+        <requiredProperties namespace='osgi.ee' match='(&amp;(osgi.ee=JavaSE)(version=25))'>
+          <filter>
+            (!(org.eclipse.equinox.p2.disable.require.capability.osgi.ee=true))
+          </filter>
+          <description>
+            org.eclipse.cmt.conan.core
+          </description>
+        </requiredProperties>
+        <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.core.source' range='[0.1.0.202612170826,0.1.0.202612170826]' optional='true'>
+          <filter>
+            (org.eclipse.update.install.sources=true)
+          </filter>
+        </required>
+      </requires>
+      <artifacts size='1'>
+        <artifact classifier='osgi.bundle' id='org.eclipse.cmt.conan.core' version='0.1.0.202612170826'/>
+      </artifacts>
+      <touchpoint id='org.eclipse.equinox.p2.osgi' version='1.0.0'/>
+      <touchpointData size='1'>
+        <instructions size='1'>
+          <instruction key='manifest'>
+            Bundle-SymbolicName: org.eclipse.cmt.conan.core;singleton:=true&#xA;Bundle-Version: 0.1.0.202612170826
           </instruction>
         </instructions>
       </touchpointData>
