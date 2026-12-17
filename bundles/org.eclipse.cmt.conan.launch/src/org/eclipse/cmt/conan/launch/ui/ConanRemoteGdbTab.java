@@ -38,7 +38,7 @@ public class ConanRemoteGdbTab extends AbstractLaunchConfigurationTab {
         c.setLayout(new GridLayout(1, false));
         setControl(c);
 
-        ModifyListener dirty = e -> updateLaunchConfigurationDialog();
+        ModifyListener dirty = _ -> updateLaunchConfigurationDialog();
 
         Group gdbGroup = new Group(c, SWT.NONE);
         gdbGroup.setText("GDB Client & Remote gdbserver Configuration");
@@ -65,7 +65,7 @@ public class ConanRemoteGdbTab extends AbstractLaunchConfigurationTab {
         sshTunnelCheck = new Button(gdbGroup, SWT.CHECK);
         sshTunnelCheck.setText("Tunnel GDB connection securely over SSH (-L localPort:127.0.0.1:remotePort)");
         sshTunnelCheck.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 2, 1));
-        sshTunnelCheck.addSelectionListener(SelectionListener.widgetSelectedAdapter(e -> {
+        sshTunnelCheck.addSelectionListener(SelectionListener.widgetSelectedAdapter(_ -> {
             localTunnelPortSpinner.setEnabled(sshTunnelCheck.getSelection());
             updateLaunchConfigurationDialog();
         }));
@@ -83,15 +83,15 @@ public class ConanRemoteGdbTab extends AbstractLaunchConfigurationTab {
 
         fetchBinaryCheck = new Button(optGroup, SWT.CHECK);
         fetchBinaryCheck.setText("Fetch remote debug binary via SCP for local DWARF symbols");
-        fetchBinaryCheck.addSelectionListener(SelectionListener.widgetSelectedAdapter(e -> updateLaunchConfigurationDialog()));
+        fetchBinaryCheck.addSelectionListener(SelectionListener.widgetSelectedAdapter(_ -> updateLaunchConfigurationDialog()));
 
         autoSubstitutePathCheck = new Button(optGroup, SWT.CHECK);
         autoSubstitutePathCheck.setText("Auto-configure GDB 'set substitute-path' (remote build path -> local workspace)");
-        autoSubstitutePathCheck.addSelectionListener(SelectionListener.widgetSelectedAdapter(e -> updateLaunchConfigurationDialog()));
+        autoSubstitutePathCheck.addSelectionListener(SelectionListener.widgetSelectedAdapter(_ -> updateLaunchConfigurationDialog()));
 
         stopAtMainCheck = new Button(optGroup, SWT.CHECK);
         stopAtMainCheck.setText("Stop on startup at: main");
-        stopAtMainCheck.addSelectionListener(SelectionListener.widgetSelectedAdapter(e -> updateLaunchConfigurationDialog()));
+        stopAtMainCheck.addSelectionListener(SelectionListener.widgetSelectedAdapter(_ -> updateLaunchConfigurationDialog()));
 
         new Label(optGroup, SWT.NONE).setText("Additional GDB Init Commands (one per line):");
         extraGdbCommandsText = new Text(optGroup, SWT.BORDER | SWT.MULTI | SWT.V_SCROLL);

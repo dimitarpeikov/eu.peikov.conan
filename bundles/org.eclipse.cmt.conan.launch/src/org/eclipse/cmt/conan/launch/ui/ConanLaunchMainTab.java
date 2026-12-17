@@ -39,7 +39,7 @@ public class ConanLaunchMainTab extends AbstractLaunchConfigurationTab {
         c.setLayout(new GridLayout(2, false));
         setControl(c);
 
-        ModifyListener dirty = e -> updateLaunchConfigurationDialog();
+        ModifyListener dirty = _ -> updateLaunchConfigurationDialog();
 
         new Label(c, SWT.NONE).setText("Conan Project:");
         projectCombo = new Combo(c, SWT.DROP_DOWN | SWT.READ_ONLY);
@@ -83,7 +83,7 @@ public class ConanLaunchMainTab extends AbstractLaunchConfigurationTab {
         buildBeforeLaunchCheck = new Button(c, SWT.CHECK);
         buildBeforeLaunchCheck.setText("Run Conan install + CMake/Ninja build before launching");
         buildBeforeLaunchCheck.addSelectionListener(SelectionListener.widgetSelectedAdapter(
-                e -> updateLaunchConfigurationDialog()));
+                _ -> updateLaunchConfigurationDialog()));
     }
 
     @Override
