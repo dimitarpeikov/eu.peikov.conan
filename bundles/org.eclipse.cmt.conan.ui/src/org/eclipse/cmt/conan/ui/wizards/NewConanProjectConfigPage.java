@@ -96,10 +96,10 @@ public class NewConanProjectConfigPage extends WizardPage {
         customTemplateCombo = new Combo(container, SWT.DROP_DOWN);
         customTemplateCombo.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
         populateUserTemplates();
-        customTemplateCombo.addModifyListener(e -> validatePage());
+        customTemplateCombo.addModifyListener(_ -> validatePage());
         browseCustomTemplateBtn = new Button(container, SWT.PUSH);
         browseCustomTemplateBtn.setText("Browse...");
-        browseCustomTemplateBtn.addSelectionListener(SelectionListener.widgetSelectedAdapter(e -> {
+        browseCustomTemplateBtn.addSelectionListener(SelectionListener.widgetSelectedAdapter(_ -> {
             DirectoryDialog dlg = new DirectoryDialog(getShell());
             dlg.setText("Select Custom Conan Template Directory");
             String dir = dlg.open();
@@ -136,7 +136,7 @@ public class NewConanProjectConfigPage extends WizardPage {
         targetCombo.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
         Button manageTargetsBtn = new Button(container, SWT.PUSH);
         manageTargetsBtn.setText("SSH Targets...");
-        manageTargetsBtn.addSelectionListener(SelectionListener.widgetSelectedAdapter(e -> {
+        manageTargetsBtn.addSelectionListener(SelectionListener.widgetSelectedAdapter(_ -> {
             PreferencesUtil.createPreferenceDialogOn(
                     getShell(),
                     "org.eclipse.cmt.conan.ui.preferences.targets",
@@ -151,7 +151,7 @@ public class NewConanProjectConfigPage extends WizardPage {
         envCombo.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
         Button manageEnvBtn = new Button(container, SWT.PUSH);
         manageEnvBtn.setText("Venvs...");
-        manageEnvBtn.addSelectionListener(SelectionListener.widgetSelectedAdapter(e -> {
+        manageEnvBtn.addSelectionListener(SelectionListener.widgetSelectedAdapter(_ -> {
             PreferencesUtil.createPreferenceDialogOn(
                     getShell(),
                     "org.eclipse.cmt.conan.ui.preferences.pythonVenv",
@@ -237,7 +237,7 @@ public class NewConanProjectConfigPage extends WizardPage {
         addCdtNatureCheck.setSelection(true);
         addCdtNatureCheck.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 2, 1));
 
-        templateCombo.addSelectionListener(SelectionListener.widgetSelectedAdapter(e -> updateTemplateUiState()));
+        templateCombo.addSelectionListener(SelectionListener.widgetSelectedAdapter(_ -> updateTemplateUiState()));
         updateTemplateUiState();
 
         setControl(container);

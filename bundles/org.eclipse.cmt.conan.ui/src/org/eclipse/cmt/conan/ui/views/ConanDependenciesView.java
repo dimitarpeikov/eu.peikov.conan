@@ -47,7 +47,7 @@ public class ConanDependenciesView extends ViewPart implements IConanWorkspaceLi
         treeViewer.setLabelProvider(new DependencyTreeLabelProvider());
         treeViewer.setInput(workspaceManager.getAllModels());
 
-        treeViewer.addDoubleClickListener(event -> {
+        treeViewer.addDoubleClickListener(_ -> {
             Object first = treeViewer.getStructuredSelection().getFirstElement();
             if (first instanceof ConanProjectModel model && model.getRecipeFile() != null) {
                 try {

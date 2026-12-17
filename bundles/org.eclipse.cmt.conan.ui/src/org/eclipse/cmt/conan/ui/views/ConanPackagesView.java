@@ -149,12 +149,12 @@ public class ConanPackagesView extends ViewPart
         filterText = new Text(filterBar, SWT.BORDER | SWT.SEARCH | SWT.ICON_CANCEL);
         filterText.setMessage("Filter packages, versions, or repositories...");
         filterText.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
-        filterText.addModifyListener(e -> rebuildTree());
+        filterText.addModifyListener(_ -> rebuildTree());
 
         projectDepsOnlyCheck = new Button(filterBar, SWT.CHECK);
         projectDepsOnlyCheck.setText("Project dependencies only");
         projectDepsOnlyCheck.setToolTipText("Filter the repository package list to dependencies declared by workspace Conan projects");
-        projectDepsOnlyCheck.addSelectionListener(SelectionListener.widgetSelectedAdapter(e -> {
+        projectDepsOnlyCheck.addSelectionListener(SelectionListener.widgetSelectedAdapter(_ -> {
             projectDepsOnly = projectDepsOnlyCheck.getSelection();
             rebuildTree();
         }));
@@ -239,9 +239,9 @@ public class ConanPackagesView extends ViewPart
             }
         });
 
-        treeViewer.addSelectionChangedListener(event -> updateDetailsForSelection());
+        treeViewer.addSelectionChangedListener(_ -> updateDetailsForSelection());
 
-        treeViewer.addDoubleClickListener(event -> {
+        treeViewer.addDoubleClickListener(_ -> {
             Object sel = treeViewer.getStructuredSelection().getFirstElement();
             if (sel instanceof PackageNode pkgNode && pkgNode.status().isUsedInWorkspace()) {
                 openVersionUpdateDialogForPackage(pkgNode);

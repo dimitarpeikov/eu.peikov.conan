@@ -76,7 +76,7 @@ public class ConanSnippetsView extends ViewPart {
 
         sash.setWeights(38, 62);
 
-        treeViewer.addSelectionChangedListener(e -> {
+        treeViewer.addSelectionChangedListener(_ -> {
             Object sel = treeViewer.getStructuredSelection().getFirstElement();
             if (sel instanceof ConanSnippet snippet) {
                 selectedSnippet = snippet;
@@ -87,7 +87,7 @@ public class ConanSnippetsView extends ViewPart {
             }
         });
 
-        treeViewer.addDoubleClickListener(e -> insertIntoActiveEditor());
+        treeViewer.addDoubleClickListener(_ -> insertIntoActiveEditor());
 
         loadSnippets();
         contributeToolbar();

@@ -2,7 +2,7 @@ Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
 Bundle-Name: Eclipse CMT Conan C++ UI
 Bundle-SymbolicName: org.eclipse.cmt.conan.ui;singleton:=true
-Bundle-Version: 0.1.0.202612171430
+Bundle-Version: 0.1.0.202612171450
 Bundle-Activator: org.eclipse.cmt.conan.ui.ConanUiPlugin
 Bundle-Vendor: Eclipse CMT Conan Project
 Require-Bundle: org.eclipse.ui,org.eclipse.ui.ide,org.eclipse.ui.console
