@@ -695,7 +695,7 @@ public class ConanIncrementalBuilder extends IncrementalProjectBuilder {
         return err.lines()
                 .map(String::trim)
                 .filter(l -> !l.isEmpty())
-                .reduce((first, second) -> second)
+                .reduce((_, second) -> second)
                 .orElse("See Conan C++ Console for details.");
     }
 }
