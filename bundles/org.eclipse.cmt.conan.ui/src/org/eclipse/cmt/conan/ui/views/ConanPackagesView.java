@@ -1,6 +1,7 @@
 package org.eclipse.cmt.conan.ui.views;
 
 import java.net.URI;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -8,10 +9,10 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.stream.Collectors;
 
 import org.eclipse.cmt.conan.core.ConanCorePlugin;
 import org.eclipse.cmt.conan.core.model.IConanWorkspaceListener;
@@ -24,7 +25,11 @@ import org.eclipse.cmt.conan.core.updates.ConanVersionRange;
 import org.eclipse.cmt.conan.core.updates.SemVer;
 import org.eclipse.cmt.conan.editors.assist.ConanDependencyVersionDialog;
 import org.eclipse.cmt.conan.ui.ConanUiPlugin;
+import org.eclipse.core.filesystem.EFS;
+import org.eclipse.core.filesystem.IFileStore;
+import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IProject;
+import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.IStatus;
 import org.eclipse.core.runtime.Status;
 import org.eclipse.core.runtime.jobs.Job;
@@ -246,7 +251,7 @@ public class ConanPackagesView extends ViewPart
             if (sel instanceof PackageNode pkgNode && pkgNode.status().isUsedInWorkspace()) {
                 openVersionUpdateDialogForPackage(pkgNode);
             } else if (sel instanceof VersionNode vn) {
-                openRecipeForPackage(vn.packageName());
+                openPackageRecipe(vn.packageName(), vn.version(), vn.repos());
             }
         });
 
@@ -318,21 +323,6 @@ public class ConanPackagesView extends ViewPart
                     return colorForIndication(v.highlight());
                 }
                 return null;
-            }
-        });
-
-        TreeViewerColumn usageCol = new TreeViewerColumn(treeViewer, SWT.NONE);
-        usageCol.getColumn().setText("Project Dependency Range");
-        usageCol.getColumn().setWidth(210);
-        usageCol.setLabelProvider(new ColumnLabelProvider() {
-            @Override
-            public String getText(Object element) {
-                if (element instanceof PackageNode p && p.status().isUsedInWorkspace()) {
-                    return p.status().usages().stream()
-                            .map(u -> u.project().getName() + ": " + u.requirement().version())
-                            .collect(Collectors.joining(", "));
-                }
-                return "";
             }
         });
 
@@ -706,14 +696,20 @@ public class ConanPackagesView extends ViewPart
     private void fillTreeContextMenu(IMenuManager manager) {
         Object sel = treeViewer.getStructuredSelection().getFirstElement();
         if (sel instanceof PackageNode pkgNode) {
+            String latestVer = pkgNode.allVersions().isEmpty() ? "" : pkgNode.allVersions().get(0);
+            String preferredRemote = pkgNode.reposForPkg().keySet().stream()
+                    .filter(r -> !ConanPackageCatalogService.LOCAL_CACHE_REPO.equals(r))
+                    .findFirst().orElse("");
+            manager.add(new Action("Open Recipe File") {
+                @Override
+                public void run() {
+                    openPackageRecipe(pkgNode.packageName(), latestVer, pkgNode.repoSummary());
+                }
+            });
             manager.add(new Action("Fetch Package Description") {
                 @Override
                 public void run() {
-                    String ver = pkgNode.allVersions().isEmpty() ? "" : pkgNode.allVersions().get(0);
-                    String remote = pkgNode.reposForPkg().keySet().stream()
-                            .filter(r -> !ConanPackageCatalogService.LOCAL_CACHE_REPO.equals(r))
-                            .findFirst().orElse("");
-                    triggerMetadataFetch(pkgNode.packageName(), ver, remote);
+                    triggerMetadataFetch(pkgNode.packageName(), latestVer, preferredRemote);
                 }
             });
             if (pkgNode.status().isUsedInWorkspace()) {
@@ -723,19 +719,25 @@ public class ConanPackagesView extends ViewPart
                         openVersionUpdateDialogForPackage(pkgNode);
                     }
                 });
-                manager.add(new Action("Open Recipe File") {
-                    @Override
-                    public void run() {
-                        openRecipeForPackage(pkgNode.packageName());
-                    }
-                });
+                List<ProjectRequirementUsage> usages = pkgNode.status().usages();
+                if (!usages.isEmpty() && usages.get(0).recipeFile() != null && usages.get(0).recipeFile().exists()) {
+                    String projLabel = usages.get(0).project() != null
+                            ? usages.get(0).project().getName()
+                            : usages.get(0).recipeFile().getName();
+                    manager.add(new Action("Open Referencing Project Recipe (" + projLabel + ")") {
+                        @Override
+                        public void run() {
+                            openWorkspaceFile(usages.get(0).recipeFile());
+                        }
+                    });
+                }
             }
             manager.add(new Separator());
         } else if (sel instanceof VersionNode vn) {
             manager.add(new Action("Open Recipe File") {
                 @Override
                 public void run() {
-                    openRecipeForPackage(vn.packageName());
+                    openPackageRecipe(vn.packageName(), vn.version(), vn.repos());
                 }
             });
             manager.add(new Separator());
@@ -996,17 +998,71 @@ public class ConanPackagesView extends ViewPart
         job.schedule();
     }
 
-    private void openRecipeForPackage(String packageName) {
+    private void openPackageRecipe(String packageName, String version, String preferredRemotes) {
         ConanCorePlugin core = ConanCorePlugin.getDefault();
-        if (core == null || core.getPackageCatalogService() == null) {
+        if (core == null || core.getPackageCatalogService() == null || packageName == null || packageName.isBlank()) {
             return;
         }
-        List<ProjectRequirementUsage> usages = core.getPackageCatalogService()
-                .collectWorkspaceUsages()
-                .getOrDefault(packageName, List.of());
-        if (!usages.isEmpty() && usages.get(0).recipeFile() != null && usages.get(0).recipeFile().exists()) {
+        String ref = (version != null && !version.isBlank())
+                ? packageName + "/" + version
+                : packageName;
+        if (statusLabel != null && !statusLabel.isDisposed()) {
+            statusLabel.setText("Locating recipe file for '" + ref + "'...");
+        }
+        ConanPackageCatalogService catalog = core.getPackageCatalogService();
+        Job job = Job.create("Opening Conan recipe: " + ref, monitor -> {
+            Optional<Path> recipeOpt = catalog.resolvePackageRecipeFile(packageName, version, preferredRemotes, monitor);
+            Display.getDefault().asyncExec(() -> {
+                if (getSite() == null || getSite().getPage() == null) {
+                    return;
+                }
+                if (recipeOpt.isEmpty()) {
+                    if (statusLabel != null && !statusLabel.isDisposed()) {
+                        statusLabel.setText("Recipe file for '" + ref + "' could not be found.");
+                    }
+                    MessageDialog.openInformation(
+                            getSite().getShell(),
+                            "Open Recipe File",
+                            "Could not locate or download the recipe file for '" + ref + "'.\n"
+                                    + "Ensure the package exists in your local Conan cache or an enabled remote repository.");
+                    return;
+                }
+                Path recipePath = recipeOpt.get();
+                try {
+                    openRecipePathInEditor(recipePath);
+                    if (statusLabel != null && !statusLabel.isDisposed()) {
+                        statusLabel.setText("Opened recipe for '" + ref + "': " + recipePath);
+                    }
+                } catch (Exception e) {
+                    MessageDialog.openError(
+                            getSite().getShell(),
+                            "Open Recipe File Failed",
+                            "Could not open '" + recipePath + "': " + e.getMessage());
+                }
+            });
+            return Status.OK_STATUS;
+        });
+        job.setUser(true);
+        job.schedule();
+    }
+
+    private void openRecipePathInEditor(Path recipePath) throws Exception {
+        URI uri = recipePath.toAbsolutePath().normalize().toUri();
+        IFile[] wsFiles = ResourcesPlugin.getWorkspace().getRoot().findFilesForLocationURI(uri);
+        for (IFile wsFile : wsFiles) {
+            if (wsFile != null && wsFile.exists()) {
+                IDE.openEditor(getSite().getPage(), wsFile);
+                return;
+            }
+        }
+        IFileStore fileStore = EFS.getLocalFileSystem().getStore(uri);
+        IDE.openEditorOnFileStore(getSite().getPage(), fileStore);
+    }
+
+    private void openWorkspaceFile(IFile file) {
+        if (file != null && file.exists()) {
             try {
-                IDE.openEditor(getSite().getPage(), usages.get(0).recipeFile());
+                IDE.openEditor(getSite().getPage(), file);
             } catch (Exception ignored) {
             }
         }

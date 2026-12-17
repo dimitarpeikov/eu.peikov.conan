@@ -42,6 +42,7 @@ public class RunConanBuildHandler extends AbstractHandler {
 
         Job job = Job.create("Conan build (" + project.getName() + ")", monitor -> {
             try {
+                ConanIncrementalBuilder.maybeBumpPatchVersionForBuild(project, config, monitor);
                 if (hasConanfilePy) {
                     ConanIncrementalBuilder.runConanBuild(project, recipe, config, monitor);
                 } else {

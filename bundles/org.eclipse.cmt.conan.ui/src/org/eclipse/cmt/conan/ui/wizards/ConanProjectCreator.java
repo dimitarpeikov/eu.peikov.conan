@@ -5,13 +5,16 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.eclipse.cmt.conan.builder.ConanNatureHelper;
 import org.eclipse.cmt.conan.core.ConanCorePlugin;
 import org.eclipse.cmt.conan.core.cli.ConanCommandResult;
 import org.eclipse.cmt.conan.core.cli.ConanNewTemplate;
+import org.eclipse.cmt.conan.core.preferences.ConanNewProjectDefaults;
 import org.eclipse.cmt.conan.core.preferences.ConanPreferenceConstants;
 import org.eclipse.cmt.conan.core.preferences.ConanPreferenceStore;
 import org.eclipse.cmt.conan.core.preferences.ConanProjectConfig;
@@ -113,6 +116,19 @@ public final class ConanProjectCreator {
         String safeName = ConanNewTemplate.sanitizePackageName(req.projectName());
         List<String> deps = req.dependencies() != null ? req.dependencies() : List.of();
         Map<String, String> extraDefines = req.extraDefines() != null ? req.extraDefines() : Map.of();
+        Map<String, String> defaultProperties = ConanNewProjectDefaults.load();
+        String effectiveVersion = (req.packageVersion() != null && !req.packageVersion().isBlank())
+                ? req.packageVersion().trim()
+                : ConanNewProjectDefaults.getDefaultVersion();
+        Map<String, String> effectiveProperties = ConanNewProjectDefaults.resolveEffectiveProperties(
+                defaultProperties, extraDefines, safeName, req.projectName(), effectiveVersion);
+
+        Map<String, String> cliDefines = new LinkedHashMap<>();
+        if (template == ConanNewTemplate.CUSTOM) {
+            cliDefines.putAll(effectiveProperties);
+        }
+        cliDefines.putAll(extraDefines);
+
         boolean generatedViaCli = false;
 
         if (template.isConanNewBacked() && req.useConanNewCli() && project.getLocation() != null) {
@@ -120,7 +136,7 @@ public final class ConanProjectCreator {
             try {
                 ConanCommandResult res = ConanCorePlugin.getDefault().getCliService().scaffoldWithConanNew(
                         project, projectDir, template, req.customTemplateRef(), safeName,
-                        req.packageVersion(), deps, extraDefines, monitor);
+                        effectiveVersion, deps, cliDefines, monitor);
                 if (res.isSuccess()) {
                     generatedViaCli = true;
                     project.refreshLocal(IResource.DEPTH_INFINITE, monitor);
@@ -149,7 +165,23 @@ public final class ConanProjectCreator {
 
         if (!generatedViaCli) {
             scaffoldBuiltInFallback(
-                    project, req.projectName(), safeName, req.packageVersion(), template, deps, extraDefines, monitor);
+                    project, req.projectName(), safeName, effectiveVersion, template, deps, extraDefines, monitor);
+        }
+
+        // Apply configured default key-value properties (license, author, version, url, custom keys...)
+        if (project.getLocation() != null && !effectiveProperties.isEmpty()) {
+            Set<String> excludedKeys = template == ConanNewTemplate.ALIAS
+                    ? Set.of("name", "target")
+                    : Set.of("name");
+            int updated = ConanNewProjectDefaults.applyToProject(
+                    project.getLocation().toFile().toPath(),
+                    effectiveProperties,
+                    safeName,
+                    req.projectName(),
+                    excludedKeys);
+            if (updated > 0) {
+                project.refreshLocal(IResource.DEPTH_INFINITE, monitor);
+            }
         }
 
         if (template.supportsTestPackage() && template.isCmakeBased() && (req.includeGTest() || req.includeBenchmark())) {

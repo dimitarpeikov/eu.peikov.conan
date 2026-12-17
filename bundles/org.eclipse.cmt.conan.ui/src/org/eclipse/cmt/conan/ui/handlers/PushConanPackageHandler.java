@@ -71,10 +71,14 @@ public class PushConanPackageHandler extends AbstractHandler {
                                     + "). See Conan C++ Console for details."));
                     return new Status(IStatus.ERROR, ConanUiPlugin.PLUGIN_ID, "Conan upload failed");
                 }
+                ConanProjectModel updatedModel = core.getWorkspaceManager().getModel(project);
+                String publishedRef = (opts.runCreateBeforeUpload() && updatedModel != null)
+                        ? updatedModel.getPackageIdentifier()
+                        : opts.packageReference();
                 Display.getDefault().asyncExec(() -> MessageDialog.openInformation(
                         shell,
                         "Package Published",
-                        "Successfully pushed '" + opts.packageReference() + "' to '"
+                        "Successfully pushed '" + publishedRef + "' to '"
                                 + opts.targetRemote().getName() + "' (" + opts.targetRemote().getUrl() + ")."));
                 return Status.OK_STATUS;
             } catch (Exception e) {

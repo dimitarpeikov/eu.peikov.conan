@@ -14,6 +14,7 @@ import org.eclipse.cmt.conan.core.target.BuildTarget;
 import org.eclipse.cmt.conan.core.toolchain.CMakeGeneratorKind;
 import org.eclipse.cmt.conan.core.toolchain.CompilerKind;
 import org.eclipse.cmt.conan.core.toolchain.ConanBuildMode;
+import org.eclipse.cmt.conan.core.toolchain.ConanVersionBumpMode;
 import org.eclipse.cmt.conan.core.toolchain.ToolchainConfig;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.runtime.Adapters;
@@ -44,6 +45,7 @@ public class ConanProjectPropertyPage extends PropertyPage {
     private Combo hostProfileCombo;
     private Combo buildProfileCombo;
     private Combo buildModeCombo;
+    private Combo versionBumpCombo;
     private Combo buildPolicyCombo;
     private Text outputFolderText;
     private Text extraArgsText;
@@ -172,6 +174,16 @@ public class ConanProjectPropertyPage extends PropertyPage {
             buildModeCombo.add(mode.getDisplayName());
         }
         buildModeCombo.setText((cfg.buildMode() != null ? cfg.buildMode() : ConanBuildMode.CONAN_BUILD).getDisplayName());
+
+        new Label(settingsComposite, SWT.NONE).setText("Patch Version Auto-Increment:");
+        versionBumpCombo = new Combo(settingsComposite, SWT.DROP_DOWN | SWT.READ_ONLY);
+        versionBumpCombo.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+        versionBumpCombo.setToolTipText(
+                "Automatically increment the patch number in conanfile.py (e.g. 0.1.0 -> 0.1.1) on build and/or 'conan create'");
+        for (ConanVersionBumpMode mode : ConanVersionBumpMode.values()) {
+            versionBumpCombo.add(mode.getDisplayName());
+        }
+        versionBumpCombo.setText((cfg.versionBumpMode() != null ? cfg.versionBumpMode() : ConanVersionBumpMode.OFF).getDisplayName());
 
         new Label(settingsComposite, SWT.NONE).setText("Build Policy (--build):");
         buildPolicyCombo = new Combo(settingsComposite, SWT.DROP_DOWN);
@@ -334,7 +346,8 @@ public class ConanProjectPropertyPage extends PropertyPage {
                 targetId,
                 remoteDirText.getText().trim(),
                 readToolchainFromUi(),
-                ConanBuildMode.fromString(buildModeCombo.getText())));
+                ConanBuildMode.fromString(buildModeCombo.getText()),
+                ConanVersionBumpMode.fromString(versionBumpCombo.getText())));
 
         ConanCorePlugin.getDefault().getWorkspaceManager().refreshLight();
         return true;

@@ -42,6 +42,7 @@ public class RunCmakeBuildHandler extends AbstractHandler {
 
         Job job = Job.create(label, monitor -> {
             try {
+                ConanIncrementalBuilder.maybeBumpPatchVersionForBuild(project, config, monitor);
                 if (recipe != null) {
                     boolean ok = ConanIncrementalBuilder.runConanInstall(project, recipe, config, monitor);
                     if (!ok) {

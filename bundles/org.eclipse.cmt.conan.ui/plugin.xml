@@ -166,6 +166,11 @@
             name="Build Targets &amp; SSH Remotes"
             category="org.eclipse.cmt.conan.ui.preferences.main"
             class="org.eclipse.cmt.conan.ui.preferences.BuildTargetsPreferencePage"/>
+      <page
+            id="org.eclipse.cmt.conan.ui.preferences.newProjectDefaults"
+            name="New Project Defaults"
+            category="org.eclipse.cmt.conan.ui.preferences.main"
+            class="org.eclipse.cmt.conan.ui.preferences.ConanNewProjectDefaultsPreferencePage"/>
    </extension>
 
    <!-- Project Property Pages -->

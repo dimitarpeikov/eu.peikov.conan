@@ -7,6 +7,7 @@ import java.util.Map;
 import org.eclipse.cmt.conan.core.ConanCorePlugin;
 import org.eclipse.cmt.conan.core.cli.ConanNewTemplate;
 import org.eclipse.cmt.conan.core.env.PythonEnvironment;
+import org.eclipse.cmt.conan.core.preferences.ConanNewProjectDefaults;
 import org.eclipse.cmt.conan.core.preferences.ConanPreferenceConstants;
 import org.eclipse.cmt.conan.core.preferences.ConanPreferenceStore;
 import org.eclipse.cmt.conan.core.profile.ConanProfile;
@@ -14,6 +15,7 @@ import org.eclipse.cmt.conan.core.target.BuildTarget;
 import org.eclipse.cmt.conan.core.toolchain.CMakeGeneratorKind;
 import org.eclipse.cmt.conan.core.toolchain.CompilerKind;
 import org.eclipse.cmt.conan.core.toolchain.ToolchainConfig;
+import org.eclipse.cmt.conan.ui.preferences.ConanNewProjectDefaultsPreferencePage;
 import org.eclipse.core.runtime.IPath;
 import org.eclipse.jface.wizard.WizardPage;
 import org.eclipse.swt.SWT;
@@ -111,7 +113,7 @@ public class NewConanProjectConfigPage extends WizardPage {
 
         new Label(container, SWT.NONE).setText("Package Version / Defines:");
         Composite verRow = new Composite(container, SWT.NONE);
-        verRow.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 2, 1));
+        verRow.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
         GridLayout verLayout = new GridLayout(2, false);
         verLayout.marginWidth = 0;
         verLayout.marginHeight = 0;
@@ -120,10 +122,27 @@ public class NewConanProjectConfigPage extends WizardPage {
         GridData verGd = new GridData(SWT.FILL, SWT.CENTER, false, false);
         verGd.widthHint = 100;
         versionText.setLayoutData(verGd);
-        versionText.setText("0.1.0");
+        String defaultVer = ConanNewProjectDefaults.getDefaultVersion();
+        versionText.setText(defaultVer);
         extraDefinesText = new Text(verRow, SWT.BORDER);
         extraDefinesText.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
-        extraDefinesText.setMessage("Extra -d defines, e.g. target=1.0.0, user=myorg");
+        extraDefinesText.setMessage("Extra -d defines, e.g. target=1.0.0, license=MIT");
+        Button defaultsBtn = new Button(container, SWT.PUSH);
+        defaultsBtn.setText("Defaults...");
+        defaultsBtn.setToolTipText("Configure default recipe properties (license, author, version, url, ...) applied to new projects");
+        defaultsBtn.addSelectionListener(SelectionListener.widgetSelectedAdapter(_ -> {
+            String prevDefault = ConanNewProjectDefaults.getDefaultVersion();
+            PreferencesUtil.createPreferenceDialogOn(
+                    getShell(),
+                    ConanNewProjectDefaultsPreferencePage.PAGE_ID,
+                    null,
+                    null).open();
+            String nextDefault = ConanNewProjectDefaults.getDefaultVersion();
+            if (versionText != null && !versionText.isDisposed()
+                    && (versionText.getText().isBlank() || versionText.getText().trim().equals(prevDefault))) {
+                versionText.setText(nextDefault);
+            }
+        }));
 
         new Label(container, SWT.NONE);
         useConanNewCliCheck = new Button(container, SWT.CHECK);
@@ -361,11 +380,12 @@ public class NewConanProjectConfigPage extends WizardPage {
     }
 
     public String getPackageVersion() {
+        String fallback = ConanNewProjectDefaults.getDefaultVersion();
         if (versionText == null || versionText.isDisposed()) {
-            return "0.1.0";
+            return fallback;
         }
         String v = versionText.getText().trim();
-        return v.isEmpty() ? "0.1.0" : v;
+        return v.isEmpty() ? fallback : v;
     }
 
     public Map<String, String> getExtraDefines() {

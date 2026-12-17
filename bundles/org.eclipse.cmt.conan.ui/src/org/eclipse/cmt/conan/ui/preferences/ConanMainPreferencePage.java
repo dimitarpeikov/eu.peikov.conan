@@ -11,6 +11,7 @@ import org.eclipse.cmt.conan.core.preferences.ConanPreferenceStore;
 import org.eclipse.cmt.conan.core.target.BuildTarget;
 import org.eclipse.cmt.conan.core.toolchain.CMakeGeneratorKind;
 import org.eclipse.cmt.conan.core.toolchain.ConanBuildMode;
+import org.eclipse.cmt.conan.core.toolchain.ConanVersionBumpMode;
 import org.eclipse.cmt.conan.core.updates.ConanPackageCatalogService;
 import org.eclipse.core.runtime.Status;
 import org.eclipse.core.runtime.jobs.Job;
@@ -37,6 +38,7 @@ public class ConanMainPreferencePage extends PreferencePage implements IWorkbenc
 
     private Text conanHomeText;
     private Combo buildModeCombo;
+    private Combo versionBumpCombo;
     private Combo buildPolicyCombo;
     private Text outputFolderText;
     private Text hostProfileText;
@@ -117,6 +119,19 @@ public class ConanMainPreferencePage extends PreferencePage implements IWorkbenc
                 ConanPreferenceConstants.PREF_DEFAULT_BUILD_MODE,
                 ConanPreferenceConstants.DEFAULT_BUILD_MODE));
         buildModeCombo.setText(savedMode.getDisplayName());
+
+        new Label(container, SWT.NONE).setText("Patch Version Auto-Increment:");
+        versionBumpCombo = new Combo(container, SWT.DROP_DOWN | SWT.READ_ONLY);
+        versionBumpCombo.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 2, 1));
+        versionBumpCombo.setToolTipText(
+                "Automatically increment the patch number in conanfile.py (e.g. 0.1.0 -> 0.1.1) on build and/or 'conan create'");
+        for (ConanVersionBumpMode mode : ConanVersionBumpMode.values()) {
+            versionBumpCombo.add(mode.getDisplayName());
+        }
+        ConanVersionBumpMode savedBump = ConanVersionBumpMode.fromString(prefs.get(
+                ConanPreferenceConstants.PREF_DEFAULT_VERSION_BUMP_MODE,
+                ConanPreferenceConstants.DEFAULT_VERSION_BUMP_MODE));
+        versionBumpCombo.setText(savedBump.getDisplayName());
 
         new Label(container, SWT.NONE).setText("Default Build Policy (--build):");
         buildPolicyCombo = new Combo(container, SWT.DROP_DOWN);
@@ -255,6 +270,7 @@ public class ConanMainPreferencePage extends PreferencePage implements IWorkbenc
         hostProfileText.setText(ConanPreferenceConstants.DEFAULT_PROFILE);
         buildProfileText.setText(ConanPreferenceConstants.DEFAULT_PROFILE);
         buildModeCombo.setText(ConanBuildMode.CONAN_BUILD.getDisplayName());
+        versionBumpCombo.setText(ConanVersionBumpMode.OFF.getDisplayName());
         buildPolicyCombo.setText(ConanPreferenceConstants.DEFAULT_BUILD_POLICY);
         outputFolderText.setText(ConanPreferenceConstants.DEFAULT_OUTPUT_FOLDER);
         extraArgsText.setText("");
@@ -279,6 +295,8 @@ public class ConanMainPreferencePage extends PreferencePage implements IWorkbenc
         prefs.put(ConanPreferenceConstants.PREF_DEFAULT_BUILD_PROFILE, buildProfileText.getText().trim());
         prefs.put(ConanPreferenceConstants.PREF_DEFAULT_BUILD_MODE,
                 ConanBuildMode.fromString(buildModeCombo.getText()).getId());
+        prefs.put(ConanPreferenceConstants.PREF_DEFAULT_VERSION_BUMP_MODE,
+                ConanVersionBumpMode.fromString(versionBumpCombo.getText()).getId());
         prefs.put(ConanPreferenceConstants.PREF_DEFAULT_BUILD_POLICY, buildPolicyCombo.getText().trim());
         prefs.put(ConanPreferenceConstants.PREF_DEFAULT_OUTPUT_FOLDER, outputFolderText.getText().trim());
         prefs.put(ConanPreferenceConstants.PREF_EXTRA_ARGS, extraArgsText.getText().trim());
