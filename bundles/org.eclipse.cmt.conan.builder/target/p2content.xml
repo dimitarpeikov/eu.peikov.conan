@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <units size='1'>
-  <unit id='org.eclipse.cmt.conan.builder' version='0.1.0.202612171411' generation='2'>
-    <update id='org.eclipse.cmt.conan.builder' range='[0.0.0,0.1.0.202612171411)' severity='0'/>
+  <unit id='org.eclipse.cmt.conan.builder' version='0.1.0.202612171430' generation='2'>
+    <update id='org.eclipse.cmt.conan.builder' range='[0.0.0,0.1.0.202612171430)' severity='0'/>
     <properties size='6'>
       <property name='org.eclipse.equinox.p2.name' value='Eclipse CMT Conan C++ Builder'/>
       <property name='org.eclipse.equinox.p2.provider' value='Eclipse CMT Conan Project'/>
@@ -11,12 +11,12 @@
       <property name='maven-type' value='eclipse-plugin'/>
     </properties>
     <provides size='7'>
-      <provided namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.builder' version='0.1.0.202612171411'/>
-      <provided namespace='osgi.bundle' name='org.eclipse.cmt.conan.builder' version='0.1.0.202612171411'/>
+      <provided namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.builder' version='0.1.0.202612171430'/>
+      <provided namespace='osgi.bundle' name='org.eclipse.cmt.conan.builder' version='0.1.0.202612171430'/>
       <provided namespace='java.package' name='org.eclipse.cmt.conan.builder' version='0.0.0'/>
       <provided namespace='java.package' name='org.eclipse.cmt.conan.builder.hooks' version='0.0.0'/>
       <provided namespace='java.package' name='org.eclipse.cmt.conan.builder.integrations' version='0.0.0'/>
-      <provided namespace='osgi.identity' name='org.eclipse.cmt.conan.builder' version='0.1.0.202612171411'>
+      <provided namespace='osgi.identity' name='org.eclipse.cmt.conan.builder' version='0.1.0.202612171430'>
         <properties size='1'>
           <property name='type' value='osgi.bundle'/>
         </properties>
@@ -35,20 +35,20 @@
           org.eclipse.cmt.conan.builder
         </description>
       </requiredProperties>
-      <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.builder.source' range='[0.1.0.202612171411,0.1.0.202612171411]' optional='true'>
+      <required namespace='org.eclipse.equinox.p2.iu' name='org.eclipse.cmt.conan.builder.source' range='[0.1.0.202612171430,0.1.0.202612171430]' optional='true'>
         <filter>
           (org.eclipse.update.install.sources=true)
         </filter>
       </required>
     </requires>
     <artifacts size='1'>
-      <artifact classifier='osgi.bundle' id='org.eclipse.cmt.conan.builder' version='0.1.0.202612171411'/>
+      <artifact classifier='osgi.bundle' id='org.eclipse.cmt.conan.builder' version='0.1.0.202612171430'/>
     </artifacts>
     <touchpoint id='org.eclipse.equinox.p2.osgi' version='1.0.0'/>
     <touchpointData size='1'>
       <instructions size='1'>
         <instruction key='manifest'>
-          Bundle-SymbolicName: org.eclipse.cmt.conan.builder;singleton:=true&#xA;Bundle-Version: 0.1.0.202612171411&#xA;
+          Bundle-SymbolicName: org.eclipse.cmt.conan.builder;singleton:=true&#xA;Bundle-Version: 0.1.0.202612171430&#xA;
         </instruction>
       </instructions>
     </touchpointData>

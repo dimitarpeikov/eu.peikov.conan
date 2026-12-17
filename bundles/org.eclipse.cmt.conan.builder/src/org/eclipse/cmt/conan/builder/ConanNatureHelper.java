@@ -8,6 +8,7 @@ import java.util.List;
 
 import org.eclipse.cmt.conan.core.ConanCorePlugin;
 import org.eclipse.cmt.conan.core.model.ConanWorkspaceManager;
+import org.eclipse.core.resources.ICommand;
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IProjectDescription;
@@ -45,6 +46,7 @@ public final class ConanNatureHelper {
             desc.setNatureIds(natures.toArray(String[]::new));
             project.setDescription(desc, monitor);
         }
+        ensureBuilderConfigured(project, monitor);
         if (createDefaultRecipeIfMissing && ConanWorkspaceManager.findRecipeFile(project) == null) {
             IFile recipe = project.getFile("conanfile.py");
             String template = generateDefaultConanfilePy(project.getName());
@@ -54,6 +56,30 @@ public final class ConanNatureHelper {
         if (core != null && core.getWorkspaceManager() != null) {
             core.getWorkspaceManager().refreshLight();
         }
+    }
+
+    /**
+     * Ensures {@code org.eclipse.cmt.conan.builder.conanBuilder} is present in the project's
+     * {@code .project} buildSpec so Workspace Build ({@code Ctrl-B}) and Project Build invoke it.
+     */
+    public static void ensureBuilderConfigured(IProject project, IProgressMonitor monitor) throws CoreException {
+        if (project == null || !project.isOpen()) {
+            return;
+        }
+        IProjectDescription desc = project.getDescription();
+        ICommand[] commands = desc.getBuildSpec();
+        for (ICommand cmd : commands) {
+            if (ConanBuilderPlugin.BUILDER_ID.equals(cmd.getBuilderName())) {
+                return;
+            }
+        }
+        ICommand conanCmd = desc.newCommand();
+        conanCmd.setBuilderName(ConanBuilderPlugin.BUILDER_ID);
+        List<ICommand> updated = new ArrayList<>();
+        updated.add(conanCmd);
+        updated.addAll(Arrays.asList(commands));
+        desc.setBuildSpec(updated.toArray(ICommand[]::new));
+        project.setDescription(desc, monitor);
     }
 
     public static void disableConan(IProject project, IProgressMonitor monitor) throws CoreException {
