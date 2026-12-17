@@ -15,6 +15,9 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import org.eclipse.cmt.conan.core.ConanCorePlugin;
 import org.eclipse.cmt.conan.core.cli.ConanCliService;
@@ -49,14 +52,91 @@ public class ConanPackageCatalogService {
 
     public interface ICatalogListener {
         void onCatalogUpdated(CatalogSnapshot snapshot);
+
+        default void onPackageMetadataUpdated(String packageName, PackageMetadata metadata) {
+        }
+    }
+
+    public record PackageMetadata(
+            String description,
+            String license,
+            String homepage,
+            String url,
+            String packageType,
+            List<String> topics) {
+
+        public static PackageMetadata empty() {
+            return new PackageMetadata("", "", "", "", "", List.of());
+        }
+
+        public boolean isEmpty() {
+            return (description == null || description.isBlank())
+                    && (license == null || license.isBlank())
+                    && (homepage == null || homepage.isBlank())
+                    && (url == null || url.isBlank())
+                    && (packageType == null || packageType.isBlank())
+                    && (topics == null || topics.isEmpty());
+        }
+
+        public Map<String, Object> toMap() {
+            Map<String, Object> map = new LinkedHashMap<>();
+            map.put("description", description != null ? description : "");
+            map.put("license", license != null ? license : "");
+            map.put("homepage", homepage != null ? homepage : "");
+            map.put("url", url != null ? url : "");
+            map.put("packageType", packageType != null ? packageType : "");
+            map.put("topics", topics != null ? topics : List.of());
+            return map;
+        }
+
+        public static PackageMetadata fromMap(Map<String, Object> map) {
+            if (map == null || map.isEmpty()) {
+                return empty();
+            }
+            List<String> topics = new ArrayList<>();
+            for (Object t : ConanJson.asArray(map.get("topics"))) {
+                String s = ConanJson.asString(t, "").trim();
+                if (!s.isEmpty()) {
+                    topics.add(s);
+                }
+            }
+            return new PackageMetadata(
+                    ConanJson.asString(map.get("description"), "").trim(),
+                    ConanJson.asString(map.get("license"), "").trim(),
+                    ConanJson.asString(map.get("homepage"), "").trim(),
+                    ConanJson.asString(map.get("url"), "").trim(),
+                    ConanJson.asString(map.get("packageType"), "").trim(),
+                    topics);
+        }
     }
 
     public record CatalogSnapshot(
             long fetchedAtEpochMs,
-            Map<String, Map<String, List<String>>> packagesByRepository) {
+            Map<String, Map<String, List<String>>> packagesByRepository,
+            Map<String, PackageMetadata> metadataByPackage) {
+
+        public CatalogSnapshot(long fetchedAtEpochMs, Map<String, Map<String, List<String>>> packagesByRepository) {
+            this(fetchedAtEpochMs, packagesByRepository, Map.of());
+        }
 
         public static CatalogSnapshot empty() {
-            return new CatalogSnapshot(0L, Map.of());
+            return new CatalogSnapshot(0L, Map.of(), Map.of());
+        }
+
+        public PackageMetadata getMetadata(String packageName) {
+            if (packageName == null || packageName.isBlank() || metadataByPackage == null) {
+                return PackageMetadata.empty();
+            }
+            PackageMetadata direct = metadataByPackage.get(packageName);
+            if (direct != null) {
+                return direct;
+            }
+            for (Map.Entry<String, PackageMetadata> e : metadataByPackage.entrySet()) {
+                if (e.getKey().equalsIgnoreCase(packageName)) {
+                    return e.getValue();
+                }
+            }
+            return PackageMetadata.empty();
         }
 
         /**
@@ -253,7 +333,7 @@ public class ConanPackageCatalogService {
         // 1. Local Conan cache
         sub.subTask("Listing packages in Local Conan Cache...");
         try {
-            ConanCommandResult localRes = cliService.listRemotePackages(null, "*/*", "", sub.split(1));
+            ConanCommandResult localRes = cliService.listRemotePackagesQuiet(null, "*/*", "", sub.split(1));
             if (localRes.isSuccess() && !localRes.stdout().isBlank()) {
                 Map<String, Map<String, List<String>>> parsed = parseConan2CatalogJson(localRes.stdout(), LOCAL_CACHE_REPO);
                 Map<String, List<String>> localPkgs = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
@@ -263,36 +343,38 @@ public class ConanPackageCatalogService {
                 if (!localPkgs.isEmpty()) {
                     byRepo.put(LOCAL_CACHE_REPO, localPkgs);
                 }
+                ConanCorePlugin core = ConanCorePlugin.getDefault();
+                if (core != null) {
+                    core.fireOutput("[Catalog] " + LOCAL_CACHE_REPO + ": " + localPkgs.size() + " package(s)", false);
+                }
             }
         } catch (Exception e) {
             ConanCorePlugin.logWarning("Failed listing local Conan cache packages", e);
         }
 
-        // 2. Each enabled remote
+        // 2. Complete package list from every enabled remote (including conancenter)
         for (ConanRemote remote : remotes) {
             if (sub.isCanceled()) {
                 break;
             }
-            sub.subTask("Querying Conan repository '" + remote.getName() + "'...");
+            sub.subTask("Querying complete package list from '" + remote.getName() + "'...");
             Map<String, List<String>> repoPkgs = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
             boolean queriedAll = false;
 
-            if (!"conancenter".equalsIgnoreCase(remote.getName())) {
-                try {
-                    ConanCommandResult res = cliService.listRemotePackages(null, "*/*", remote.getName(), sub.split(1));
-                    if (res.isSuccess() && !res.stdout().isBlank()) {
-                        Map<String, Map<String, List<String>>> parsed = parseConan2CatalogJson(res.stdout(), remote.getName());
-                        for (Map<String, List<String>> m : parsed.values()) {
-                            mergePackages(repoPkgs, m);
-                        }
-                        queriedAll = true;
+            try {
+                ConanCommandResult res = cliService.listRemotePackagesQuiet(null, "*/*", remote.getName(), sub.split(1));
+                if (res.isSuccess() && !res.stdout().isBlank()) {
+                    Map<String, Map<String, List<String>>> parsed = parseConan2CatalogJson(res.stdout(), remote.getName());
+                    for (Map<String, List<String>> m : parsed.values()) {
+                        mergePackages(repoPkgs, m);
                     }
-                } catch (Exception e) {
-                    ConanCorePlugin.logWarning("Failed listing all packages on remote '" + remote.getName() + "'", e);
+                    queriedAll = true;
                 }
+            } catch (Exception e) {
+                ConanCorePlugin.logWarning("Failed listing all packages on remote '" + remote.getName() + "'", e);
             }
 
-            // For conancenter (or if wildcard listing wasn't supported), query workspace + locally cached packages
+            // Fallback only if wildcard listing is disabled or failed on a restricted remote
             if (!queriedAll) {
                 Set<String> targets = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
                 targets.addAll(workspacePackages);
@@ -303,15 +385,12 @@ public class ConanPackageCatalogService {
                 if (targets.isEmpty()) {
                     targets.addAll(List.of("fmt", "spdlog", "nlohmann_json", "gtest", "benchmark", "catch2"));
                 }
-                SubMonitor pkgSub = sub.split(1);
-                pkgSub.setWorkRemaining(Math.max(1, targets.size()));
                 for (String pkg : targets) {
-                    if (pkgSub.isCanceled()) {
+                    if (sub.isCanceled()) {
                         break;
                     }
-                    pkgSub.subTask("Querying " + pkg + " on " + remote.getName() + "...");
                     try {
-                        ConanCommandResult res = cliService.listRemotePackages(null, pkg + "/*", remote.getName(), pkgSub.split(1));
+                        ConanCommandResult res = cliService.listRemotePackagesQuiet(null, pkg + "/*", remote.getName(), sub.newChild(0));
                         if (res.isSuccess() && !res.stdout().isBlank()) {
                             List<String> vers = ConanUpdateService.parseConan2ListVersions(res.stdout(), pkg);
                             if (!vers.isEmpty()) {
@@ -324,15 +403,265 @@ public class ConanPackageCatalogService {
                 }
             }
 
-            if (!repoPkgs.isEmpty()) {
-                byRepo.put(remote.getName(), repoPkgs);
+            byRepo.put(remote.getName(), repoPkgs);
+            ConanCorePlugin core = ConanCorePlugin.getDefault();
+            if (core != null) {
+                core.fireOutput("[Catalog] " + remote.getName() + ": " + repoPkgs.size() + " package(s)", false);
             }
         }
 
+        Map<String, PackageMetadata> metadata = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        if (snapshot.metadataByPackage() != null) {
+            metadata.putAll(snapshot.metadataByPackage());
+        }
+        scanLocalCacheMetadata(resolveConanHome(), metadata);
+
         long now = System.currentTimeMillis();
-        CatalogSnapshot updated = new CatalogSnapshot(now, byRepo);
+        CatalogSnapshot updated = new CatalogSnapshot(now, byRepo, metadata);
         updateSnapshot(updated);
         return updated;
+    }
+
+    /**
+     * Returns cached metadata for {@code packageName}, or fetches it on demand by inspecting
+     * the recipe (from local cache first, or via {@code conan download --only-recipe} + {@code conan inspect})
+     * and persisting it into the catalog snapshot.
+     */
+    public PackageMetadata fetchPackageMetadata(
+            String packageName,
+            String version,
+            String preferredRemote,
+            IProgressMonitor monitor) {
+        if (packageName == null || packageName.isBlank()) {
+            return PackageMetadata.empty();
+        }
+        String pkg = extractBarePackageName(packageName);
+        PackageMetadata existing = snapshot.getMetadata(pkg);
+        if (!existing.isEmpty() && !existing.description().isBlank()) {
+            return existing;
+        }
+
+        String targetVer = (version != null && !version.isBlank())
+                ? version.trim()
+                : snapshot.getMergedVersionsForPackage(pkg).stream().findFirst().orElse("");
+        if (targetVer.isEmpty()) {
+            return existing;
+        }
+        String ref = pkg + "/" + targetVer;
+
+        PackageMetadata fetched = inspectFromLocalCache(ref, monitor);
+        if (fetched.isEmpty()) {
+            List<String> candidateRemotes = new ArrayList<>();
+            if (preferredRemote != null && !preferredRemote.isBlank() && !LOCAL_CACHE_REPO.equals(preferredRemote)) {
+                candidateRemotes.add(preferredRemote);
+            }
+            for (ConanRemote r : collectEnabledRemotes()) {
+                if (!candidateRemotes.contains(r.getName())) {
+                    candidateRemotes.add(r.getName());
+                }
+            }
+            for (String remote : candidateRemotes) {
+                if (monitor != null && monitor.isCanceled()) {
+                    break;
+                }
+                try {
+                    ConanCommandResult dl = cliService.downloadRecipeOnlyQuiet(ref, remote, monitor);
+                    if (dl.isSuccess()) {
+                        fetched = inspectFromLocalCache(ref, monitor);
+                        if (!fetched.isEmpty()) {
+                            break;
+                        }
+                    }
+                } catch (Exception e) {
+                    ConanCorePlugin.logWarning("Failed downloading recipe-only metadata for " + ref + " from " + remote, e);
+                }
+            }
+        }
+
+        if (!fetched.isEmpty()) {
+            Map<String, PackageMetadata> updatedMeta = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+            if (snapshot.metadataByPackage() != null) {
+                updatedMeta.putAll(snapshot.metadataByPackage());
+            }
+            updatedMeta.put(pkg, fetched);
+            CatalogSnapshot updated = new CatalogSnapshot(
+                    snapshot.fetchedAtEpochMs() > 0L ? snapshot.fetchedAtEpochMs() : System.currentTimeMillis(),
+                    snapshot.packagesByRepository(),
+                    updatedMeta);
+            updateSnapshotMetadataOnly(updated, pkg, fetched);
+            return fetched;
+        }
+        return existing;
+    }
+
+    private PackageMetadata inspectFromLocalCache(String ref, IProgressMonitor monitor) {
+        try {
+            ConanCommandResult pathRes = cliService.cachePathQuiet(ref, monitor);
+            if (!pathRes.isSuccess() || pathRes.stdout().isBlank()) {
+                return PackageMetadata.empty();
+            }
+            String firstLine = pathRes.stdout().lines().map(String::trim).filter(l -> !l.isEmpty()).findFirst().orElse("");
+            if (firstLine.isEmpty()) {
+                return PackageMetadata.empty();
+            }
+            Path exportDir = Path.of(firstLine);
+            Path conanfile = Files.isDirectory(exportDir) ? exportDir.resolve("conanfile.py") : exportDir;
+            if (Files.isRegularFile(conanfile)) {
+                String content = Files.readString(conanfile, StandardCharsets.UTF_8);
+                PackageMetadata fast = parseConanfilePyMetadata(content);
+                if (!fast.description().isBlank()) {
+                    return fast;
+                }
+            }
+            ConanCommandResult inspectRes = cliService.inspectRecipeQuiet(exportDir, monitor);
+            if (inspectRes.isSuccess() && !inspectRes.stdout().isBlank()) {
+                return parseConanInspectJson(inspectRes.stdout());
+            }
+        } catch (Exception e) {
+            ConanCorePlugin.logWarning("Failed inspecting cached Conan recipe " + ref, e);
+        }
+        return PackageMetadata.empty();
+    }
+
+    private static Path resolveConanHome() {
+        String pref = ConanPreferenceStore.getGlobalPreferences().get(ConanPreferenceConstants.PREF_CONAN_HOME, "");
+        if (!pref.isBlank()) {
+            return Path.of(pref.trim());
+        }
+        String env = System.getenv("CONAN_HOME");
+        if (env != null && !env.isBlank()) {
+            return Path.of(env.trim());
+        }
+        return Path.of(System.getProperty("user.home"), ".conan2");
+    }
+
+    /**
+     * Fast pure-Java scan of locally cached recipes under {@code <CONAN_HOME>/p/&ast;/e/conanfile.py}
+     * to immediately populate package descriptions, licenses, homepages, and topics.
+     */
+    public static void scanLocalCacheMetadata(Path conanHome, Map<String, PackageMetadata> target) {
+        if (conanHome == null || target == null) {
+            return;
+        }
+        Path pkgsDir = conanHome.resolve("p");
+        if (!Files.isDirectory(pkgsDir)) {
+            return;
+        }
+        try (Stream<Path> dirs = Files.list(pkgsDir)) {
+            for (Path entry : dirs.toList()) {
+                Path recipe = entry.resolve("e").resolve("conanfile.py");
+                if (!Files.isRegularFile(recipe)) {
+                    continue;
+                }
+                try {
+                    String content = Files.readString(recipe, StandardCharsets.UTF_8);
+                    String pkgName = extractPythonStringField(content, "name");
+                    if (!pkgName.isBlank()) {
+                        PackageMetadata meta = parseConanfilePyMetadata(content);
+                        if (!meta.isEmpty()) {
+                            target.putIfAbsent(pkgName, meta);
+                        }
+                    }
+                } catch (IOException ignored) {
+                }
+            }
+        } catch (IOException ignored) {
+        }
+    }
+
+    public static PackageMetadata parseConanInspectJson(String json) {
+        if (json == null || json.isBlank()) {
+            return PackageMetadata.empty();
+        }
+        int start = json.indexOf('{');
+        if (start < 0) {
+            return PackageMetadata.empty();
+        }
+        Map<String, Object> obj = ConanJson.parseObject(json.substring(start));
+        String description = ConanJson.asString(obj.get("description"), "").trim();
+        Object licObj = obj.get("license");
+        String license;
+        if (licObj instanceof List<?> list) {
+            license = list.stream().map(v -> ConanJson.asString(v, "").trim()).filter(s -> !s.isEmpty())
+                    .reduce((a, b) -> a + ", " + b).orElse("");
+        } else {
+            license = ConanJson.asString(licObj, "").trim();
+        }
+        String homepage = ConanJson.asString(obj.get("homepage"), "").trim();
+        String url = ConanJson.asString(obj.get("url"), "").trim();
+        String pkgType = ConanJson.asString(obj.get("package_type"), "").trim();
+        List<String> topics = new ArrayList<>();
+        for (Object t : ConanJson.asArray(obj.get("topics"))) {
+            String s = ConanJson.asString(t, "").trim();
+            if (!s.isEmpty()) {
+                topics.add(s);
+            }
+        }
+        return new PackageMetadata(description, license, homepage, url, pkgType, topics);
+    }
+
+    public static PackageMetadata parseConanfilePyMetadata(String content) {
+        if (content == null || content.isBlank()) {
+            return PackageMetadata.empty();
+        }
+        String description = extractPythonStringField(content, "description");
+        String license = extractPythonStringOrTupleField(content, "license");
+        String homepage = extractPythonStringField(content, "homepage");
+        String url = extractPythonStringField(content, "url");
+        String pkgType = extractPythonStringField(content, "package_type");
+        List<String> topics = extractPythonTupleStrings(content, "topics");
+        return new PackageMetadata(description, license, homepage, url, pkgType, topics);
+    }
+
+    private static String extractPythonStringField(String content, String fieldName) {
+        // 1. Parenthesized multiline string concatenation: description = (\n "part1 "\n "part2"\n)
+        Pattern parenPat = Pattern.compile("(?m)^\\s*" + Pattern.quote(fieldName) + "\\s*=\\s*\\(([^)]*)\\)");
+        Matcher pm = parenPat.matcher(content);
+        if (pm.find()) {
+            StringBuilder sb = new StringBuilder();
+            Matcher qm = Pattern.compile("[\"']([^\"']*)[\"']").matcher(pm.group(1));
+            while (qm.find()) {
+                sb.append(qm.group(1));
+            }
+            String joined = sb.toString().replaceAll("\\s+", " ").trim();
+            if (!joined.isEmpty()) {
+                return joined;
+            }
+        }
+        // 2. Single-line quoted string: description = "..." or '...'
+        Pattern singlePat = Pattern.compile("(?m)^\\s*" + Pattern.quote(fieldName) + "\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')");
+        Matcher sm = singlePat.matcher(content);
+        if (sm.find()) {
+            String val = sm.group(1) != null ? sm.group(1) : sm.group(2);
+            return val != null ? val.trim() : "";
+        }
+        return "";
+    }
+
+    private static String extractPythonStringOrTupleField(String content, String fieldName) {
+        String single = extractPythonStringField(content, fieldName);
+        if (!single.isEmpty()) {
+            return single;
+        }
+        List<String> tuple = extractPythonTupleStrings(content, fieldName);
+        return String.join(", ", tuple);
+    }
+
+    private static List<String> extractPythonTupleStrings(String content, String fieldName) {
+        Pattern pat = Pattern.compile("(?m)^\\s*" + Pattern.quote(fieldName) + "\\s*=\\s*[\\(\\[]?([^\\n\\)\\]]*)[\\)\\]]?");
+        Matcher m = pat.matcher(content);
+        if (!m.find()) {
+            return List.of();
+        }
+        List<String> items = new ArrayList<>();
+        Matcher qm = Pattern.compile("[\"']([^\"']+)[\"']").matcher(m.group(1));
+        while (qm.find()) {
+            String v = qm.group(1).trim();
+            if (!v.isEmpty()) {
+                items.add(v);
+            }
+        }
+        return items;
     }
 
     /**
@@ -404,7 +733,7 @@ public class ConanPackageCatalogService {
 
         // Local cache
         try {
-            ConanCommandResult localRes = cliService.listRemotePackages(null, pattern, "", sub.split(1));
+            ConanCommandResult localRes = cliService.listRemotePackagesQuiet(null, pattern, "", sub.split(1));
             if (localRes.isSuccess() && !localRes.stdout().isBlank()) {
                 Map<String, Map<String, List<String>>> parsed = parseConan2CatalogJson(localRes.stdout(), LOCAL_CACHE_REPO);
                 Map<String, List<String>> repoMap = merged.computeIfAbsent(LOCAL_CACHE_REPO, k -> new TreeMap<>(String.CASE_INSENSITIVE_ORDER));
@@ -420,7 +749,7 @@ public class ConanPackageCatalogService {
                 break;
             }
             try {
-                ConanCommandResult res = cliService.listRemotePackages(null, pattern, remote.getName(), sub.split(1));
+                ConanCommandResult res = cliService.listRemotePackagesQuiet(null, pattern, remote.getName(), sub.split(1));
                 if (res.isSuccess() && !res.stdout().isBlank()) {
                     Map<String, Map<String, List<String>>> parsed = parseConan2CatalogJson(res.stdout(), remote.getName());
                     Map<String, List<String>> repoMap = merged.computeIfAbsent(remote.getName(), k -> new TreeMap<>(String.CASE_INSENSITIVE_ORDER));
@@ -434,7 +763,7 @@ public class ConanPackageCatalogService {
         }
 
         long ts = snapshot.fetchedAtEpochMs() > 0L ? snapshot.fetchedAtEpochMs() : System.currentTimeMillis();
-        CatalogSnapshot updated = new CatalogSnapshot(ts, merged);
+        CatalogSnapshot updated = new CatalogSnapshot(ts, merged, snapshot.metadataByPackage());
         updateSnapshot(updated);
 
         String barePkg = extractBarePackageName(trimmed);
@@ -633,6 +962,15 @@ public class ConanPackageCatalogService {
             repos.put(repoEntry.getKey(), pkgs);
         }
         root.put("repositories", repos);
+        if (snap.metadataByPackage() != null && !snap.metadataByPackage().isEmpty()) {
+            Map<String, Object> metaMap = new LinkedHashMap<>();
+            for (Map.Entry<String, PackageMetadata> e : snap.metadataByPackage().entrySet()) {
+                if (e.getValue() != null && !e.getValue().isEmpty()) {
+                    metaMap.put(e.getKey(), e.getValue().toMap());
+                }
+            }
+            root.put("metadata", metaMap);
+        }
         return ConanJson.stringify(root);
     }
 
@@ -660,11 +998,19 @@ public class ConanPackageCatalogService {
                         pkgs.put(pkgEntry.getKey(), ConanVersionRange.sortVersionStringsDescending(versions));
                     }
                 }
-                if (!pkgs.isEmpty()) {
+                if (!pkgs.isEmpty() || !LOCAL_CACHE_REPO.equals(repoEntry.getKey())) {
                     byRepo.put(repoEntry.getKey(), pkgs);
                 }
             }
-            return new CatalogSnapshot(fetchedAt, byRepo);
+            Map<String, PackageMetadata> metadata = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+            Map<String, Object> metaObj = ConanJson.asObject(root.get("metadata"));
+            for (Map.Entry<String, Object> me : metaObj.entrySet()) {
+                PackageMetadata pm = PackageMetadata.fromMap(ConanJson.asObject(me.getValue()));
+                if (!pm.isEmpty()) {
+                    metadata.put(me.getKey(), pm);
+                }
+            }
+            return new CatalogSnapshot(fetchedAt, byRepo, metadata);
         } catch (Exception e) {
             ConanCorePlugin.logWarning("Failed deserializing Conan package catalog snapshot", e);
             return CatalogSnapshot.empty();
@@ -682,6 +1028,18 @@ public class ConanPackageCatalogService {
                 listener.onCatalogUpdated(updated);
             } catch (Exception e) {
                 ConanCorePlugin.logWarning("Catalog listener failed", e);
+            }
+        }
+    }
+
+    private void updateSnapshotMetadataOnly(CatalogSnapshot updated, String packageName, PackageMetadata metadata) {
+        this.snapshot = updated;
+        persistSnapshot(updated);
+        for (ICatalogListener listener : listeners) {
+            try {
+                listener.onPackageMetadataUpdated(packageName, metadata);
+            } catch (Exception e) {
+                ConanCorePlugin.logWarning("Catalog metadata listener failed", e);
             }
         }
     }

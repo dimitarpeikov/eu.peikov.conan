@@ -51,11 +51,21 @@ public class ConanCliService {
             List<String> conanArgs,
             Map<String, String> extraEnv,
             IProgressMonitor monitor) throws IOException {
+        return executeWithEnv(project, workingDirectory, conanArgs, extraEnv, true, monitor);
+    }
+
+    public ConanCommandResult executeWithEnv(
+            IProject project,
+            Path workingDirectory,
+            List<String> conanArgs,
+            Map<String, String> extraEnv,
+            boolean streamStdout,
+            IProgressMonitor monitor) throws IOException {
         BuildTarget target = buildTargetManager.getEffectiveTarget(project);
         if (target != null && target.isRemoteSsh()) {
-            return executeRemote(project, target, workingDirectory, conanArgs, extraEnv, monitor);
+            return executeRemote(project, target, workingDirectory, conanArgs, extraEnv, streamStdout, monitor);
         }
-        return executeLocal(project, workingDirectory, conanArgs, extraEnv, monitor);
+        return executeLocal(project, workingDirectory, conanArgs, extraEnv, streamStdout, monitor);
     }
 
     private ConanCommandResult executeRemote(
@@ -64,6 +74,7 @@ public class ConanCliService {
             Path localWorkingDirectory,
             List<String> conanArgs,
             Map<String, String> extraEnv,
+            boolean streamStdout,
             IProgressMonitor monitor) throws IOException {
         String remoteDir = null;
         if (project != null) {
@@ -76,7 +87,7 @@ public class ConanCliService {
         List<String> remoteCmd = new ArrayList<>();
         remoteCmd.add("conan");
         remoteCmd.addAll(conanArgs);
-        return buildTargetManager.executeOverSsh(target, remoteDir, remoteCmd, extraEnv, monitor);
+        return buildTargetManager.executeOverSsh(target, remoteDir, remoteCmd, extraEnv, streamStdout, monitor);
     }
 
     private ConanCommandResult executeLocal(
@@ -84,6 +95,16 @@ public class ConanCliService {
             Path workingDirectory,
             List<String> conanArgs,
             Map<String, String> extraEnv,
+            IProgressMonitor monitor) throws IOException {
+        return executeLocal(project, workingDirectory, conanArgs, extraEnv, true, monitor);
+    }
+
+    private ConanCommandResult executeLocal(
+            IProject project,
+            Path workingDirectory,
+            List<String> conanArgs,
+            Map<String, String> extraEnv,
+            boolean streamStdout,
             IProgressMonitor monitor) throws IOException {
         Optional<PythonEnvironment> envOpt = venvManager.getActiveEnvironment(project);
         if (envOpt.isEmpty()) {
@@ -120,7 +141,7 @@ public class ConanCliService {
         }
 
         String workDir = workingDirectory != null ? workingDirectory.toAbsolutePath().toString() : null;
-        return buildTargetManager.executeLocally(workDir, command, procEnv, monitor);
+        return buildTargetManager.executeLocally(workDir, command, procEnv, streamStdout, monitor);
     }
 
     public ConanCommandResult install(
@@ -164,6 +185,52 @@ public class ConanCliService {
             String pattern,
             String remoteName,
             IProgressMonitor monitor) throws IOException {
+        return listRemotePackages(project, pattern, remoteName, true, monitor);
+    }
+
+    public ConanCommandResult listRemotePackagesQuiet(
+            IProject project,
+            String pattern,
+            String remoteName,
+            IProgressMonitor monitor) throws IOException {
+        return listRemotePackages(project, pattern, remoteName, false, monitor);
+    }
+
+    public ConanCommandResult downloadRecipeOnlyQuiet(
+            String reference,
+            String remoteName,
+            IProgressMonitor monitor) throws IOException {
+        List<String> args = new ArrayList<>();
+        args.add("download");
+        args.add(reference);
+        args.add("--only-recipe");
+        if (remoteName != null && !remoteName.isBlank()) {
+            args.add("-r=" + remoteName);
+        }
+        args.add("--format=json");
+        return executeWithEnv(null, null, args, Map.of(), false, monitor);
+    }
+
+    public ConanCommandResult cachePathQuiet(String reference, IProgressMonitor monitor) throws IOException {
+        return executeWithEnv(null, null, List.of("cache", "path", reference), Map.of(), false, monitor);
+    }
+
+    public ConanCommandResult inspectRecipeQuiet(Path recipePath, IProgressMonitor monitor) throws IOException {
+        return executeWithEnv(
+                null,
+                null,
+                List.of("inspect", recipePath.toAbsolutePath().toString(), "--format=json"),
+                Map.of(),
+                false,
+                monitor);
+    }
+
+    private ConanCommandResult listRemotePackages(
+            IProject project,
+            String pattern,
+            String remoteName,
+            boolean streamStdout,
+            IProgressMonitor monitor) throws IOException {
         List<String> args = new ArrayList<>();
         args.add("list");
         args.add(pattern);
@@ -171,7 +238,7 @@ public class ConanCliService {
             args.add("-r=" + remoteName);
         }
         args.add("--format=json");
-        return execute(project, null, args, monitor);
+        return executeWithEnv(project, null, args, Map.of(), streamStdout, monitor);
     }
 
     public ConanCommandResult listRemotes(IProject project, IProgressMonitor monitor) throws IOException {

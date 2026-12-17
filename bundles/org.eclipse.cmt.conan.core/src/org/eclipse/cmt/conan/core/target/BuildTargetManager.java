@@ -101,6 +101,15 @@ public class BuildTargetManager {
             List<String> command,
             Map<String, String> environment,
             IProgressMonitor monitor) throws IOException {
+        return executeLocally(workingDirectory, command, environment, true, monitor);
+    }
+
+    public ConanCommandResult executeLocally(
+            String workingDirectory,
+            List<String> command,
+            Map<String, String> environment,
+            boolean streamStdout,
+            IProgressMonitor monitor) throws IOException {
         ProcessBuilder pb = new ProcessBuilder(command);
         if (workingDirectory != null && !workingDirectory.isBlank()) {
             pb.directory(Path.of(workingDirectory).toFile());
@@ -108,7 +117,7 @@ public class BuildTargetManager {
         if (environment != null && !environment.isEmpty()) {
             pb.environment().putAll(environment);
         }
-        return runProcess(pb, command, monitor);
+        return runProcess(pb, command, streamStdout, monitor);
     }
 
     public ConanCommandResult executeOverSsh(
@@ -117,9 +126,19 @@ public class BuildTargetManager {
             List<String> remoteCommand,
             Map<String, String> environment,
             IProgressMonitor monitor) throws IOException {
+        return executeOverSsh(target, remoteWorkingDir, remoteCommand, environment, true, monitor);
+    }
+
+    public ConanCommandResult executeOverSsh(
+            BuildTarget target,
+            String remoteWorkingDir,
+            List<String> remoteCommand,
+            Map<String, String> environment,
+            boolean streamStdout,
+            IProgressMonitor monitor) throws IOException {
         List<String> sshCmd = buildSshCommand(target, remoteWorkingDir, remoteCommand, environment);
         ProcessBuilder pb = new ProcessBuilder(sshCmd);
-        return runProcess(pb, sshCmd, monitor);
+        return runProcess(pb, sshCmd, streamStdout, monitor);
     }
 
     /**
@@ -358,17 +377,27 @@ public class BuildTargetManager {
         return executeOverSsh(target, null, List.of("bash", "-lc", script), Map.of(), monitor);
     }
 
-    private ConanCommandResult runProcess(ProcessBuilder pb, List<String> command, IProgressMonitor monitor)
-            throws IOException {
+    private ConanCommandResult runProcess(
+            ProcessBuilder pb,
+            List<String> command,
+            IProgressMonitor monitor) throws IOException {
+        return runProcess(pb, command, true, monitor);
+    }
+
+    private ConanCommandResult runProcess(
+            ProcessBuilder pb,
+            List<String> command,
+            boolean streamStdout,
+            IProgressMonitor monitor) throws IOException {
         emit("$ " + redactSensitiveCommand(String.join(" ", command)), false);
         Instant start = Instant.now();
         Process process = pb.start();
         StringBuilder stdout = new StringBuilder();
         StringBuilder stderr = new StringBuilder();
 
-        Thread outReader = new Thread(() -> readStream(process.getInputStream(), stdout, false, monitor, process),
+        Thread outReader = new Thread(() -> readStream(process.getInputStream(), stdout, false, streamStdout, monitor, process),
                 "target-stdout");
-        Thread errReader = new Thread(() -> readStream(process.getErrorStream(), stderr, true, monitor, process),
+        Thread errReader = new Thread(() -> readStream(process.getErrorStream(), stderr, true, true, monitor, process),
                 "target-stderr");
         outReader.start();
         errReader.start();
@@ -387,7 +416,13 @@ public class BuildTargetManager {
                 Duration.between(start, Instant.now()));
     }
 
-    private void readStream(InputStream in, StringBuilder buf, boolean error, IProgressMonitor monitor, Process proc) {
+    private void readStream(
+            InputStream in,
+            StringBuilder buf,
+            boolean error,
+            boolean streamToListener,
+            IProgressMonitor monitor,
+            Process proc) {
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
             String line;
             while ((line = reader.readLine()) != null) {
@@ -399,7 +434,9 @@ public class BuildTargetManager {
                     buf.append('\n');
                 }
                 buf.append(line);
-                emit(line, error);
+                if (streamToListener) {
+                    emit(line, error);
+                }
             }
         } catch (IOException ignored) {
         }
