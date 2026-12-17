@@ -1,12 +1,12 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <?artifactRepository version='1.1.0'?>
 <artifacts size='1'>
-  <artifact classifier='osgi.bundle' id='org.eclipse.cmt.conan.core.tests' version='0.1.0.202612170826'>
+  <artifact classifier='osgi.bundle' id='org.eclipse.cmt.conan.core.tests' version='0.1.0.202612171411'>
     <properties size='8'>
-      <property name='artifact.size' value='22867'/>
-      <property name='download.size' value='22867'/>
-      <property name='download.checksum.sha-512' value='8477a5638177ece2160b783cfe110ad3d949bded502482b72a4be867dc7431f75d95a3ce40c086872034792bae73a64a3a90456ff54b7b9008ed3debda7e2a9e'/>
-      <property name='download.checksum.sha-256' value='60f58958db7761642ed7359153df2220cdaa2a066ed1fe59fe8dd95370f052e0'/>
+      <property name='artifact.size' value='24278'/>
+      <property name='download.size' value='24278'/>
+      <property name='download.checksum.sha-512' value='39f90a96aac8f53aea4a802afc2d44970dbed7960895f679a08e1a14c619a813367cf78c7ae16d09116faaecb8ff4e8a81f0ab24c518283878aa9184eaa96a70'/>
+      <property name='download.checksum.sha-256' value='a80ef10537c88cd6f26ac9734fad1c533cee174e35b70e75e1428990fc9ba22d'/>
       <property name='maven-groupId' value='org.eclipse.cmt.conan'/>
       <property name='maven-artifactId' value='org.eclipse.cmt.conan.core.tests'/>
       <property name='maven-version' value='0.1.0-SNAPSHOT'/>

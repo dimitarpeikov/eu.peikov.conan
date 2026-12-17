@@ -877,6 +877,94 @@ class ConanCoreTest {
         assertNotNull(benchCtx);
         assertEquals("benchmark", benchCtx.packageName());
         assertEquals("1.9.0", benchCtx.versionSpec());
+
+        // Full repository catalog retains both workspace-used and non-workspace packages plus empty configured remotes
+        String fullSnapJson = """
+                {
+                  "fetchedAtEpochMs": 1797495295671,
+                  "repositories": {
+                    "conancenter": {
+                      "7zip": ["26.06", "25.01"],
+                      "abseil": ["20240116.2"],
+                      "fmt": ["12.1.0", "11.0.2"]
+                    },
+                    "local-conan": {}
+                  }
+                }
+                """;
+        var fullSnap = ConanPackageCatalogService.deserializeSnapshot(fullSnapJson);
+        assertEquals(2, fullSnap.packagesByRepository().size());
+        assertEquals(3, fullSnap.packagesByRepository().get("conancenter").size());
+        assertTrue(fullSnap.packagesByRepository().containsKey("local-conan"));
+        var unusedStatus = ConanPackageCatalogService.evaluatePackageWorkspaceStatus(
+                fullSnap.getMergedVersionsForPackage("7zip"), List.of());
+        assertFalse(unusedStatus.isUsedInWorkspace());
+        assertEquals("26.06", unusedStatus.latestOverall());
+    }
+
+    @Test
+    void parsesPersistsAndScansPackageDescriptionsAndMetadata() throws Exception {
+        String inspectJson = """
+                {
+                  "name": "fmt",
+                  "description": "A safe and fast alternative to printf and IOStreams.",
+                  "license": "MIT",
+                  "homepage": "https://github.com/fmtlib/fmt",
+                  "url": "https://github.com/conan-io/conan-center-index",
+                  "package_type": "library",
+                  "topics": ["format", "iostream", "printf"]
+                }
+                """;
+        var fromInspect = ConanPackageCatalogService.parseConanInspectJson(inspectJson);
+        assertEquals("A safe and fast alternative to printf and IOStreams.", fromInspect.description());
+        assertEquals("MIT", fromInspect.license());
+        assertEquals("https://github.com/fmtlib/fmt", fromInspect.homepage());
+        assertEquals("library", fromInspect.packageType());
+        assertEquals(List.of("format", "iostream", "printf"), fromInspect.topics());
+
+        String multilinePy = """
+                from conan import ConanFile
+                class SpdlogConan(ConanFile):
+                    name = "spdlog"
+                    description = (
+                        "Fast C++ logging library "
+                        "with fmt support."
+                    )
+                    license = "MIT"
+                    homepage = "https://github.com/gabime/spdlog"
+                    package_type = "library"
+                    topics = ("logging", "header-only")
+                """;
+        var fromPy = ConanPackageCatalogService.parseConanfilePyMetadata(multilinePy);
+        assertEquals("Fast C++ logging library with fmt support.", fromPy.description());
+        assertEquals("MIT", fromPy.license());
+        assertEquals("https://github.com/gabime/spdlog", fromPy.homepage());
+        assertEquals(List.of("logging", "header-only"), fromPy.topics());
+
+        // Local cache scan + snapshot metadata serialization round-trip
+        Path tempConanHome = Files.createTempDirectory("cmt-conan-meta-test");
+        try {
+            Path recipeDir = Files.createDirectories(tempConanHome.resolve("p/spdlog123/e"));
+            Files.writeString(recipeDir.resolve("conanfile.py"), multilinePy);
+
+            Map<String, ConanPackageCatalogService.PackageMetadata> scanned = new java.util.LinkedHashMap<>();
+            ConanPackageCatalogService.scanLocalCacheMetadata(tempConanHome, scanned);
+            assertTrue(scanned.containsKey("spdlog"));
+            assertEquals("Fast C++ logging library with fmt support.", scanned.get("spdlog").description());
+
+            var snap = new ConanPackageCatalogService.CatalogSnapshot(
+                    1_700_000_000_000L,
+                    Map.of("conancenter", Map.of("spdlog", List.of("1.14.1"))),
+                    scanned);
+            String json = ConanPackageCatalogService.serializeSnapshot(snap);
+            var roundTripped = ConanPackageCatalogService.deserializeSnapshot(json);
+            assertEquals("Fast C++ logging library with fmt support.",
+                    roundTripped.getMetadata("spdlog").description());
+            assertEquals("MIT", roundTripped.getMetadata("spdlog").license());
+            assertEquals(List.of("logging", "header-only"), roundTripped.getMetadata("spdlog").topics());
+        } finally {
+            deleteRecursively(tempConanHome);
+        }
     }
 
     private static void deleteRecursively(Path root) throws Exception {
