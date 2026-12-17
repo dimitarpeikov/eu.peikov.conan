@@ -147,7 +147,7 @@ public class ConanPackageCatalogService {
             for (Map.Entry<String, Map<String, List<String>>> repoEntry : packagesByRepository.entrySet()) {
                 String repo = repoEntry.getKey();
                 for (Map.Entry<String, List<String>> pkgEntry : repoEntry.getValue().entrySet()) {
-                    byPkg.computeIfAbsent(pkgEntry.getKey(), k -> new LinkedHashMap<>())
+                    byPkg.computeIfAbsent(pkgEntry.getKey(), _ -> new LinkedHashMap<>())
                             .put(repo, pkgEntry.getValue());
                 }
             }
@@ -736,7 +736,7 @@ public class ConanPackageCatalogService {
             ConanCommandResult localRes = cliService.listRemotePackagesQuiet(null, pattern, "", sub.split(1));
             if (localRes.isSuccess() && !localRes.stdout().isBlank()) {
                 Map<String, Map<String, List<String>>> parsed = parseConan2CatalogJson(localRes.stdout(), LOCAL_CACHE_REPO);
-                Map<String, List<String>> repoMap = merged.computeIfAbsent(LOCAL_CACHE_REPO, k -> new TreeMap<>(String.CASE_INSENSITIVE_ORDER));
+                Map<String, List<String>> repoMap = merged.computeIfAbsent(LOCAL_CACHE_REPO, _ -> new TreeMap<>(String.CASE_INSENSITIVE_ORDER));
                 for (Map<String, List<String>> m : parsed.values()) {
                     mergePackages(repoMap, m);
                 }
@@ -752,7 +752,7 @@ public class ConanPackageCatalogService {
                 ConanCommandResult res = cliService.listRemotePackagesQuiet(null, pattern, remote.getName(), sub.split(1));
                 if (res.isSuccess() && !res.stdout().isBlank()) {
                     Map<String, Map<String, List<String>>> parsed = parseConan2CatalogJson(res.stdout(), remote.getName());
-                    Map<String, List<String>> repoMap = merged.computeIfAbsent(remote.getName(), k -> new TreeMap<>(String.CASE_INSENSITIVE_ORDER));
+                    Map<String, List<String>> repoMap = merged.computeIfAbsent(remote.getName(), _ -> new TreeMap<>(String.CASE_INSENSITIVE_ORDER));
                     for (Map<String, List<String>> m : parsed.values()) {
                         mergePackages(repoMap, m);
                     }
@@ -790,7 +790,7 @@ public class ConanPackageCatalogService {
                 ConanRecipeInfo info = ConanWorkspaceManager.parseRecipeFile(recipeFile);
                 for (ConanRequirement req : info.requirements()) {
                     String installed = resolveInstalledVersionForRequirement(req, localCache.get(req.name()));
-                    result.computeIfAbsent(req.name(), k -> new ArrayList<>())
+                    result.computeIfAbsent(req.name(), _ -> new ArrayList<>())
                             .add(new ProjectRequirementUsage(project, recipeFile, req, installed));
                 }
             }
@@ -935,7 +935,7 @@ public class ConanPackageCatalogService {
                 }
                 String ver = rest.trim();
                 if (!pkg.isEmpty() && !ver.isEmpty()) {
-                    pkgSets.computeIfAbsent(pkg, k -> new LinkedHashSet<>()).add(ver);
+                    pkgSets.computeIfAbsent(pkg, _ -> new LinkedHashSet<>()).add(ver);
                 }
             }
 

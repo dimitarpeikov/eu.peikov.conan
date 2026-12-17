@@ -28,10 +28,32 @@ public class ConanTestService {
 
     private final ConanCliService cliService;
     private final BuildTargetManager targetManager;
+    private final ConanTestResultsStore resultsStore;
 
     public ConanTestService(ConanCliService cliService, BuildTargetManager targetManager) {
+        this(cliService, targetManager, null);
+    }
+
+    public ConanTestService(ConanCliService cliService, BuildTargetManager targetManager, Path stateDir) {
         this.cliService = cliService;
         this.targetManager = targetManager;
+        this.resultsStore = new ConanTestResultsStore(stateDir);
+    }
+
+    public ConanTestResultsStore getResultsStore() {
+        return resultsStore;
+    }
+
+    public Optional<ProjectTestResults> getProjectResults(String projectName) {
+        return resultsStore.getResults(projectName);
+    }
+
+    public String getLastActiveProject() {
+        return resultsStore.getLastActiveProject();
+    }
+
+    public void clearProjectResults(String projectName) {
+        resultsStore.clearProjectResults(projectName);
     }
 
     /**
@@ -62,13 +84,17 @@ public class ConanTestService {
         Path projectDir = project.getLocation().toFile().toPath();
         ConanCommandResult res = cliService.execute(project, projectDir, args, monitor);
         String combined = res.combinedOutput();
-        return new ConanTestRunSummary(
+        ConanTestRunSummary summary = new ConanTestRunSummary(
                 project.getName(),
                 "conan create (test_package)",
                 res.exitCode(),
                 TestOutputParser.parseGTestConsole(combined),
                 TestOutputParser.parseGoogleBenchmarkAuto(combined),
                 combined);
+        boolean hasBench = !summary.benchmarks().isEmpty();
+        boolean updatesTests = !summary.testCases().isEmpty() || !hasBench;
+        resultsStore.recordRun(summary, updatesTests, hasBench);
+        return summary;
     }
 
     /**
@@ -88,13 +114,17 @@ public class ConanTestService {
 
         ConanCommandResult res = cliService.execute(project, projectDir, args, monitor);
         String combined = res.combinedOutput();
-        return new ConanTestRunSummary(
+        ConanTestRunSummary summary = new ConanTestRunSummary(
                 project.getName(),
                 "conan test test_package (" + pkgRef + ")",
                 res.exitCode(),
                 TestOutputParser.parseGTestConsole(combined),
                 TestOutputParser.parseGoogleBenchmarkAuto(combined),
                 combined);
+        boolean hasBench = !summary.benchmarks().isEmpty();
+        boolean updatesTests = !summary.testCases().isEmpty() || !hasBench;
+        resultsStore.recordRun(summary, updatesTests, hasBench);
+        return summary;
     }
 
     public static List<String> buildConanTestArgs(String packageRef, ConanProjectConfig cfg) {
@@ -164,13 +194,15 @@ public class ConanTestService {
         }
 
         String combined = res.combinedOutput();
-        return new ConanTestRunSummary(
+        ConanTestRunSummary summary = new ConanTestRunSummary(
                 project.getName(),
                 "GTest / GMock (" + filter + ")",
                 res.exitCode(),
                 TestOutputParser.parseGTestConsole(combined),
                 List.of(),
                 combined);
+        resultsStore.recordRun(summary, true, false);
+        return summary;
     }
 
     /**
@@ -208,13 +240,15 @@ public class ConanTestService {
         }
 
         String combined = res.combinedOutput();
-        return new ConanTestRunSummary(
+        ConanTestRunSummary summary = new ConanTestRunSummary(
                 project.getName(),
                 "Google Benchmark (" + filter + ")",
                 res.exitCode(),
                 List.of(),
                 TestOutputParser.parseGoogleBenchmarkAuto(combined),
                 combined);
+        resultsStore.recordRun(summary, false, true);
+        return summary;
     }
 
     private Optional<Path> findExecutable(Path projectDir, String outputFolder, List<String> namePatterns) {

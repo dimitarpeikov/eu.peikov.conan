@@ -199,7 +199,7 @@ public class ConanWorkspaceManager {
         if (project == null) {
             return null;
         }
-        return models.computeIfAbsent(project.getName(), k -> buildLightModel(project));
+        return models.computeIfAbsent(project.getName(), _ -> buildLightModel(project));
     }
 
     /**

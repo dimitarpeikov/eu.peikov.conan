@@ -63,7 +63,7 @@ public class ConanCorePlugin extends Plugin {
         Path stateDir = getStateLocation() != null ? getStateLocation().toFile().toPath() : null;
         this.packageCatalogService = new ConanPackageCatalogService(cliService, remoteManager, workspaceManager, stateDir);
         this.packageCatalogService.reschedulePeriodicRefresh();
-        this.testService = new ConanTestService(cliService, buildTargetManager);
+        this.testService = new ConanTestService(cliService, buildTargetManager, stateDir);
     }
 
     @Override

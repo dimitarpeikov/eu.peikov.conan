@@ -5,8 +5,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -96,7 +94,7 @@ public class ConanUpdateService {
                         String cacheKey = pkgName + "@" + remoteName;
                         return queryCache.computeIfAbsent(
                                 cacheKey,
-                                k -> queryRemoteVersions(project, pkgName, remoteName, sub.newChild(0)));
+                                _ -> queryRemoteVersions(project, pkgName, remoteName, sub.newChild(0)));
                     },
                     () -> sub.worked(1),
                     sub::isCanceled));
