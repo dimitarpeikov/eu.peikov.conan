@@ -62,7 +62,7 @@ public class ConanSourceViewerConfiguration extends TextSourceViewerConfiguratio
     @Override
     public IQuickAssistAssistant getQuickAssistAssistant(ISourceViewer sourceViewer) {
         QuickAssistAssistant assistant = new QuickAssistAssistant();
-        assistant.setQuickAssistProcessor(new ConanQuickAssistProcessor());
+        assistant.setQuickAssistProcessor(new ConanQuickAssistProcessor(pythonMode));
         assistant.setInformationControlCreator(getInformationControlCreator(sourceViewer));
         return assistant;
     }
