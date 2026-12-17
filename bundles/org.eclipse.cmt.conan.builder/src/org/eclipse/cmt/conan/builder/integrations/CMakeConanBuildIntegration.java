@@ -3,6 +3,7 @@ package org.eclipse.cmt.conan.builder.integrations;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -73,9 +74,9 @@ public class CMakeConanBuildIntegration implements IConanBuildIntegration {
         if (root == null || !Files.isDirectory(root)) {
             return Optional.empty();
         }
-        try (Stream<Path> walk = Files.walk(root, 4)) {
+        try (Stream<Path> walk = Files.walk(root, 5)) {
             return walk.filter(p -> Files.isRegularFile(p) && p.getFileName().toString().equals(fileName))
-                    .findFirst();
+                    .min(Comparator.comparingInt(Path::getNameCount).thenComparing(Path::toString));
         } catch (IOException e) {
             return Optional.empty();
         }
