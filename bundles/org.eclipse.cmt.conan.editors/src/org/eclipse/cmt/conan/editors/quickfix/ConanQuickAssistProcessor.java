@@ -218,6 +218,8 @@ public class ConanQuickAssistProcessor implements IQuickAssistProcessor {
             case ConanRecipeValidator.FIX_CMAKE_GENERATORS -> "Migrate to Conan 2.x CMakeDeps & CMakeToolchain";
             case ConanRecipeValidator.FIX_ADD_CMAKE_LAYOUT -> "Add '[layout] cmake_layout' section";
             case ConanRecipeValidator.FIX_APPEND_VERSION -> "Append default version ('" + replacement + "')";
+            case ConanRecipeValidator.FIX_ALIGN_VERSION_CONFLICT ->
+                    "Align conflicting dependency version ('" + replacement.trim() + "')";
             default -> "Apply Conan quick fix";
         };
     }

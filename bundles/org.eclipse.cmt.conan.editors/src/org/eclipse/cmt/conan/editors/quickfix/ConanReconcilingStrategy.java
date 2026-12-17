@@ -1,8 +1,14 @@
 package org.eclipse.cmt.conan.editors.quickfix;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.eclipse.cmt.conan.core.ConanCorePlugin;
+import org.eclipse.cmt.conan.core.model.ConanProjectModel;
+import org.eclipse.cmt.conan.core.updates.ConanConflictDetector;
+import org.eclipse.cmt.conan.core.updates.ConanDependencyConflict;
+import org.eclipse.cmt.conan.core.updates.ConanDependencyConflict.ConstraintSource;
+import org.eclipse.cmt.conan.core.updates.ConanUpdateService;
 import org.eclipse.cmt.conan.editors.ConanEditorsPlugin;
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IMarker;
@@ -63,7 +69,9 @@ public class ConanReconcilingStrategy implements IReconcilingStrategy, IReconcil
             return;
         }
         String text = document.get();
-        List<ConanRecipeValidator.ValidationIssue> issues = ConanRecipeValidator.validate(file.getName(), text);
+        List<ConanRecipeValidator.ValidationIssue> issues = new ArrayList<>(
+                ConanRecipeValidator.validate(file.getName(), text));
+        appendLiveConflictIssues(file, text, issues);
         try {
             file.deleteMarkers(ConanEditorsPlugin.RECIPE_PROBLEM_MARKER, true, IResource.DEPTH_ZERO);
             for (ConanRecipeValidator.ValidationIssue issue : issues) {
@@ -80,6 +88,60 @@ public class ConanReconcilingStrategy implements IReconcilingStrategy, IReconcil
             }
         } catch (Exception e) {
             ConanCorePlugin.logWarning("Failed updating Conan recipe validation markers", e);
+        }
+    }
+
+    private static void appendLiveConflictIssues(
+            IFile file,
+            String text,
+            List<ConanRecipeValidator.ValidationIssue> targetIssues) {
+        ConanCorePlugin core = ConanCorePlugin.getDefault();
+        if (core == null || core.getWorkspaceManager() == null) {
+            return;
+        }
+        List<ConanProjectModel> models = core.getWorkspaceManager().getAllModels();
+        if (models == null || models.isEmpty()) {
+            return;
+        }
+        List<ConanDependencyConflict> conflicts = ConanConflictDetector.detectWorkspaceConflictsWithLiveBuffer(
+                file, text, models, core.getPackageCatalogService());
+        if (conflicts.isEmpty()) {
+            return;
+        }
+        String[] lines = text.split("\\R", -1);
+        for (ConanDependencyConflict conflict : conflicts) {
+            int severity = conflict.kind() == ConanDependencyConflict.Kind.VERSION_CONFLICT
+                    ? IMarker.SEVERITY_ERROR
+                    : IMarker.SEVERITY_WARNING;
+            for (ConstraintSource src : conflict.constraints()) {
+                if (src.recipeFile() == null || !src.recipeFile().equals(file) || src.requirement() == null) {
+                    continue;
+                }
+                int lineNum = Math.max(1, src.requirement().lineNumber());
+                String fixId = null;
+                String replacement = null;
+                if (conflict.kind() == ConanDependencyConflict.Kind.VERSION_CONFLICT
+                        && conflict.suggestedVersionSpec() != null
+                        && !conflict.suggestedVersionSpec().isBlank()
+                        && !conflict.suggestedVersionSpec().equals(src.versionSpec())) {
+                    int idx = lineNum - 1;
+                    if (idx >= 0 && idx < lines.length) {
+                        String rewritten = ConanUpdateService.rewriteRecipeVersion(
+                                text, src.requirement(), conflict.suggestedVersionSpec());
+                        String[] rewrittenLines = rewritten.split("\\R", -1);
+                        if (idx < rewrittenLines.length && !rewrittenLines[idx].equals(lines[idx])) {
+                            fixId = ConanRecipeValidator.FIX_ALIGN_VERSION_CONFLICT;
+                            replacement = rewrittenLines[idx];
+                        }
+                    }
+                }
+                targetIssues.add(new ConanRecipeValidator.ValidationIssue(
+                        lineNum,
+                        severity,
+                        conflict.summary(),
+                        fixId,
+                        replacement));
+            }
         }
     }
 }

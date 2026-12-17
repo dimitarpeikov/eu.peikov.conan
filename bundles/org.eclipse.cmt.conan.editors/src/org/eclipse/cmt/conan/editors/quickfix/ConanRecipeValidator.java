@@ -16,6 +16,7 @@ public final class ConanRecipeValidator {
     public static final String FIX_CMAKE_GENERATORS = "fix.conan2.cmake_generators";
     public static final String FIX_ADD_CMAKE_LAYOUT = "fix.conan2.add_cmake_layout";
     public static final String FIX_APPEND_VERSION = "fix.conan2.append_version";
+    public static final String FIX_ALIGN_VERSION_CONFLICT = "fix.conan2.align_version_conflict";
 
     public record ValidationIssue(
             int lineNumber,
