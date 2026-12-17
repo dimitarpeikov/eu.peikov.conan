@@ -18,6 +18,7 @@ import org.eclipse.cmt.conan.core.cli.ConanInstallOptions;
 import org.eclipse.cmt.conan.core.extensions.ConanExtensionRegistry;
 import org.eclipse.cmt.conan.core.extensions.IConanBuildIntegration;
 import org.eclipse.cmt.conan.core.model.ConanRecipeParser;
+import org.eclipse.cmt.conan.core.model.ConanRecipeVersionBumper;
 import org.eclipse.cmt.conan.core.model.ConanWorkspaceManager;
 import org.eclipse.cmt.conan.core.preferences.ConanPreferenceConstants;
 import org.eclipse.cmt.conan.core.preferences.ConanPreferenceStore;
@@ -84,6 +85,14 @@ public class ConanIncrementalBuilder extends IncrementalProjectBuilder {
         boolean sourceChanged = hasDelta && containsSourceOrBuildFileChange(delta, outputFolder);
 
         Path projectDir = project.getLocation() != null ? project.getLocation().toFile().toPath() : null;
+        if (kind == AUTO_BUILD
+                && conanChanged
+                && !sourceChanged
+                && projectDir != null
+                && isOnlyConanfilePyChanged(delta, outputFolder)
+                && ConanRecipeVersionBumper.consumeIfMatchesLastAutoBump(projectDir.resolve("conanfile.py"))) {
+            return null;
+        }
         boolean hasConanfilePy = project.getFile("conanfile.py").exists();
         boolean hasBuildMethod = hasConanfilePy && ConanRecipeParser.hasBuildMethod(projectDir);
         boolean hasCMakeLists = project.getFile("CMakeLists.txt").exists();
@@ -119,6 +128,7 @@ public class ConanIncrementalBuilder extends IncrementalProjectBuilder {
         SubMonitor sub = SubMonitor.convert(monitor, "Conan C++ Build (" + project.getName() + ")", 100);
         boolean ok = true;
         try {
+            maybeBumpPatchVersionForBuild(project, config, sub.newChild(0));
             if (plan.runConanBuild()) {
                 ok = runConanBuild(project, recipe, config, sub.split(100));
             } else {
@@ -271,6 +281,20 @@ public class ConanIncrementalBuilder extends IncrementalProjectBuilder {
             return Optional.empty();
         }
         return Optional.of(candidate);
+    }
+
+    /**
+     * Auto-increments the patch version in {@code conanfile.py} before a Conan/CMake build when
+     * configured via {@link ConanProjectConfig#versionBumpMode()}.
+     */
+    public static Optional<ConanRecipeVersionBumper.BumpResult> maybeBumpPatchVersionForBuild(
+            IProject project,
+            ConanProjectConfig config,
+            IProgressMonitor monitor) {
+        if (project == null || config == null || !config.versionBumpMode().shouldBumpOnBuild()) {
+            return Optional.empty();
+        }
+        return ConanRecipeVersionBumper.bumpProjectPatchVersion(project, "build", monitor);
     }
 
     /**
@@ -622,6 +646,28 @@ public class ConanIncrementalBuilder extends IncrementalProjectBuilder {
             return true;
         });
         return relevant.get();
+    }
+
+    private boolean isOnlyConanfilePyChanged(IResourceDelta delta, String outputFolder) throws CoreException {
+        AtomicBoolean sawConanfilePy = new AtomicBoolean(false);
+        AtomicBoolean sawOtherChange = new AtomicBoolean(false);
+        delta.accept(d -> {
+            IResource res = d.getResource();
+            String rel = res.getProjectRelativePath().toString();
+            if (isInIgnoredBuildDir(rel, outputFolder)) {
+                return false;
+            }
+            if (res.getType() == IResource.FILE && isContentOrStructureChange(d)) {
+                if ("conanfile.py".equals(rel)) {
+                    sawConanfilePy.set(true);
+                } else {
+                    sawOtherChange.set(true);
+                    return false;
+                }
+            }
+            return true;
+        });
+        return sawConanfilePy.get() && !sawOtherChange.get();
     }
 
     private boolean containsSourceOrBuildFileChange(IResourceDelta delta, String outputFolder) throws CoreException {
