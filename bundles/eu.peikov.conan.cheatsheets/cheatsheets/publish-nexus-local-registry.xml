@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cheatsheet title="Publishing Conan Packages to Local Registry &amp; Sonatype Nexus">
+   <intro>
+      <description>
+         Configure a Local Conan Registry (conan_server) for local development or a Sonatype Nexus 3
+         Conan hosted repository for team sharing, authenticate securely, and push your Conan 2.x packages.
+      </description>
+   </intro>
+   <item title="1. Add a Local Conan Registry or Sonatype Nexus 3 Remote">
+      <description>
+         Open <b>Preferences &gt; Conan C++ &gt; Remote Registries</b>. Click <b>Add Nexus 3...</b>
+         (URL format: <b>https://&lt;nexus-host&gt;/repository/&lt;conan-hosted&gt;/</b>) or
+         <b>Add Local Registry</b> / <b>Start Local conan_server</b> to spin up a local registry on
+         <b>http://127.0.0.1:9300</b>.
+      </description>
+      <action
+            pluginId="eu.peikov.conan.cheatsheets"
+            class="eu.peikov.conan.cheatsheets.actions.OpenConanToolAction"
+            param1="preference"
+            param2="eu.peikov.conan.ui.preferences.remotes"/>
+   </item>
+   <item title="2. Authenticate to Nexus or Local Registry">
+      <description>
+         Select your Nexus 3 or Local Registry row and click <b>Login / Test Auth...</b>.
+         Credentials are passed via Conan environment variables so passwords/tokens are never echoed to the console.
+      </description>
+   </item>
+   <item title="3. Push / Upload Your Conan Package">
+      <description>
+         Right-click your Conan C++ project and select <b>Conan C++ &gt; Push / Upload Package (Local / Nexus)...</b>
+         (or click <b>Push Package...</b> in the <b>Conan Workspace &amp; Dependencies</b> view). Choose
+         recipe-only or full binary build+upload, select your Local Registry or Nexus remote, and click OK.
+      </description>
+   </item>
+</cheatsheet>

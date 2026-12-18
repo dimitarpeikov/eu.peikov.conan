@@ -1,0 +1,460 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?eclipse version="3.4"?>
+<plugin>
+   <!-- New Project Wizard -->
+   <extension point="org.eclipse.ui.newWizards">
+      <category
+            id="eu.peikov.conan.ui.wizards.category"
+            name="Conan C++"/>
+      <wizard
+            id="eu.peikov.conan.ui.wizards.newConanProject"
+            name="Conan C++ Project"
+            category="eu.peikov.conan.ui.wizards.category"
+            class="eu.peikov.conan.ui.wizards.NewConanProjectWizard"
+            project="true">
+         <description>Create a new C++ project configured with Conan 2.x, Python venv, and CMake integration.</description>
+      </wizard>
+   </extension>
+
+   <!-- Eclipse CDT "File -> New -> C/C++ Project" Category & Variants -->
+   <extension point="org.eclipse.tools.templates.ui.templates">
+      <tag
+            id="eu.peikov.conan.ui.tag"
+            label="Conan"/>
+      <template
+            id="eu.peikov.conan.ui.template.cmake_exe"
+            label="Conan CMake Application (cmake_exe)"
+            icon="icons/conan_48.png"
+            wizard="eu.peikov.conan.ui.wizards.ConanTemplateProjectWizard:cmake_exe">
+         <tagReference id="org.eclipse.cdt.ui.cdtTag"/>
+         <tagReference id="eu.peikov.conan.ui.tag"/>
+         <description>Conan 2.x CMake executable project with conanfile.py, CMakeLists.txt, src/, and test_package/.</description>
+      </template>
+      <template
+            id="eu.peikov.conan.ui.template.cmake_lib"
+            label="Conan CMake Library (cmake_lib)"
+            icon="icons/conan_48.png"
+            wizard="eu.peikov.conan.ui.wizards.ConanTemplateProjectWizard:cmake_lib">
+         <tagReference id="org.eclipse.cdt.ui.cdtTag"/>
+         <tagReference id="eu.peikov.conan.ui.tag"/>
+         <description>Conan 2.x CMake library package with shared/fPIC options, headers, package_info(), and test_package/.</description>
+      </template>
+      <template
+            id="eu.peikov.conan.ui.template.header_lib"
+            label="Conan Header-Only Library (header_lib)"
+            icon="icons/conan_48.png"
+            wizard="eu.peikov.conan.ui.wizards.ConanTemplateProjectWizard:header_lib">
+         <tagReference id="org.eclipse.cdt.ui.cdtTag"/>
+         <tagReference id="eu.peikov.conan.ui.tag"/>
+         <description>Conan 2.x header-only C++ library package with include/ headers and CMake test_package/.</description>
+      </template>
+      <template
+            id="eu.peikov.conan.ui.template.conanfile_txt"
+            label="Conan Consumer Project (conanfile.txt)"
+            icon="icons/conan_48.png"
+            wizard="eu.peikov.conan.ui.wizards.ConanTemplateProjectWizard:conanfile_txt">
+         <tagReference id="org.eclipse.cdt.ui.cdtTag"/>
+         <tagReference id="eu.peikov.conan.ui.tag"/>
+         <description>Simple consumer-only CMake C++ project using conanfile.txt with CMakeDeps, CMakeToolchain, and cmake_layout.</description>
+      </template>
+      <template
+            id="eu.peikov.conan.ui.template.basic"
+            label="Conan Minimal Recipe (basic)"
+            icon="icons/conan_48.png"
+            wizard="eu.peikov.conan.ui.wizards.ConanTemplateProjectWizard:basic">
+         <tagReference id="org.eclipse.cdt.ui.cdtTag"/>
+         <tagReference id="eu.peikov.conan.ui.tag"/>
+         <description>Minimal starter conanfile.py recipe without build-system boilerplate.</description>
+      </template>
+      <template
+            id="eu.peikov.conan.ui.template.meson_exe"
+            label="Conan Meson Application (meson_exe)"
+            icon="icons/conan_48.png"
+            wizard="eu.peikov.conan.ui.wizards.ConanTemplateProjectWizard:meson_exe">
+         <tagReference id="org.eclipse.cdt.ui.cdtTag"/>
+         <tagReference id="eu.peikov.conan.ui.tag"/>
+         <description>Conan 2.x Meson executable package with conanfile.py, meson.build, and test_package/.</description>
+      </template>
+      <template
+            id="eu.peikov.conan.ui.template.meson_lib"
+            label="Conan Meson Library (meson_lib)"
+            icon="icons/conan_48.png"
+            wizard="eu.peikov.conan.ui.wizards.ConanTemplateProjectWizard:meson_lib">
+         <tagReference id="org.eclipse.cdt.ui.cdtTag"/>
+         <tagReference id="eu.peikov.conan.ui.tag"/>
+         <description>Conan 2.x Meson library package with conanfile.py, meson.build, and test_package/.</description>
+      </template>
+      <template
+            id="eu.peikov.conan.ui.template.bazel_7_exe"
+            label="Conan Bazel 7 Application (bazel_7_exe)"
+            icon="icons/conan_48.png"
+            wizard="eu.peikov.conan.ui.wizards.ConanTemplateProjectWizard:bazel_7_exe">
+         <tagReference id="org.eclipse.cdt.ui.cdtTag"/>
+         <tagReference id="eu.peikov.conan.ui.tag"/>
+         <description>Conan 2.x Bazel 7 executable package with MODULE.bazel, BUILD, and test_package/.</description>
+      </template>
+      <template
+            id="eu.peikov.conan.ui.template.bazel_7_lib"
+            label="Conan Bazel 7 Library (bazel_7_lib)"
+            icon="icons/conan_48.png"
+            wizard="eu.peikov.conan.ui.wizards.ConanTemplateProjectWizard:bazel_7_lib">
+         <tagReference id="org.eclipse.cdt.ui.cdtTag"/>
+         <tagReference id="eu.peikov.conan.ui.tag"/>
+         <description>Conan 2.x Bazel 7 library package with MODULE.bazel, BUILD, and test_package/.</description>
+      </template>
+      <template
+            id="eu.peikov.conan.ui.template.autotools_exe"
+            label="Conan Autotools Application (autotools_exe)"
+            icon="icons/conan_48.png"
+            wizard="eu.peikov.conan.ui.wizards.ConanTemplateProjectWizard:autotools_exe">
+         <tagReference id="org.eclipse.cdt.ui.cdtTag"/>
+         <tagReference id="eu.peikov.conan.ui.tag"/>
+         <description>Conan 2.x Autotools (configure.ac / Makefile.am) executable package with test_package/.</description>
+      </template>
+      <template
+            id="eu.peikov.conan.ui.template.autotools_lib"
+            label="Conan Autotools Library (autotools_lib)"
+            icon="icons/conan_48.png"
+            wizard="eu.peikov.conan.ui.wizards.ConanTemplateProjectWizard:autotools_lib">
+         <tagReference id="org.eclipse.cdt.ui.cdtTag"/>
+         <tagReference id="eu.peikov.conan.ui.tag"/>
+         <description>Conan 2.x Autotools (configure.ac / Makefile.am) library package with test_package/.</description>
+      </template>
+      <template
+            id="eu.peikov.conan.ui.template.workspace"
+            label="Conan Multi-Package Workspace (workspace)"
+            icon="icons/conan_48.png"
+            wizard="eu.peikov.conan.ui.wizards.ConanTemplateProjectWizard:workspace">
+         <tagReference id="org.eclipse.cdt.ui.cdtTag"/>
+         <tagReference id="eu.peikov.conan.ui.tag"/>
+         <description>Conan 2.x multi-package editable workspace with conanws.py.</description>
+      </template>
+      <template
+            id="eu.peikov.conan.ui.template.custom"
+            label="Conan Custom Template..."
+            icon="icons/conan_48.png"
+            wizard="eu.peikov.conan.ui.wizards.ConanTemplateProjectWizard:custom">
+         <tagReference id="org.eclipse.cdt.ui.cdtTag"/>
+         <tagReference id="eu.peikov.conan.ui.tag"/>
+         <description>Create a Conan 2.x project from a custom template in CONAN_HOME/templates/command/new/ or a local folder.</description>
+      </template>
+   </extension>
+
+   <!-- Global Preference Pages -->
+   <extension point="org.eclipse.ui.preferencePages">
+      <page
+            id="eu.peikov.conan.ui.preferences.main"
+            name="Conan C++"
+            class="eu.peikov.conan.ui.preferences.ConanMainPreferencePage"/>
+      <page
+            id="eu.peikov.conan.ui.preferences.pythonVenv"
+            name="Python &amp; Virtual Environments"
+            category="eu.peikov.conan.ui.preferences.main"
+            class="eu.peikov.conan.ui.preferences.PythonVenvPreferencePage"/>
+      <page
+            id="eu.peikov.conan.ui.preferences.remotes"
+            name="Remote Registries"
+            category="eu.peikov.conan.ui.preferences.main"
+            class="eu.peikov.conan.ui.preferences.ConanRemotesPreferencePage"/>
+      <page
+            id="eu.peikov.conan.ui.preferences.profiles"
+            name="Profiles"
+            category="eu.peikov.conan.ui.preferences.main"
+            class="eu.peikov.conan.ui.preferences.ConanProfilesPreferencePage"/>
+      <page
+            id="eu.peikov.conan.ui.preferences.targets"
+            name="Build Targets &amp; SSH Remotes"
+            category="eu.peikov.conan.ui.preferences.main"
+            class="eu.peikov.conan.ui.preferences.BuildTargetsPreferencePage"/>
+      <page
+            id="eu.peikov.conan.ui.preferences.newProjectDefaults"
+            name="New Project Defaults"
+            category="eu.peikov.conan.ui.preferences.main"
+            class="eu.peikov.conan.ui.preferences.ConanNewProjectDefaultsPreferencePage"/>
+   </extension>
+
+   <!-- Project Property Pages -->
+   <extension point="org.eclipse.ui.propertyPages">
+      <page
+            id="eu.peikov.conan.ui.properties.main"
+            name="Conan C++"
+            class="eu.peikov.conan.ui.properties.ConanProjectPropertyPage">
+         <enabledWhen>
+            <adapt type="org.eclipse.core.resources.IProject"/>
+         </enabledWhen>
+      </page>
+      <page
+            id="eu.peikov.conan.ui.properties.remotes"
+            name="Remote Registries"
+            category="eu.peikov.conan.ui.properties.main"
+            class="eu.peikov.conan.ui.properties.ConanProjectRemotesPropertyPage">
+         <enabledWhen>
+            <adapt type="org.eclipse.core.resources.IProject"/>
+         </enabledWhen>
+      </page>
+      <page
+            id="eu.peikov.conan.ui.properties.profiles"
+            name="Profiles"
+            category="eu.peikov.conan.ui.properties.main"
+            class="eu.peikov.conan.ui.properties.ConanProjectProfilesPropertyPage">
+         <enabledWhen>
+            <adapt type="org.eclipse.core.resources.IProject"/>
+         </enabledWhen>
+      </page>
+   </extension>
+
+   <!-- Commands & Handlers -->
+   <extension point="org.eclipse.ui.commands">
+      <category
+            id="eu.peikov.conan.ui.commands.category"
+            name="Conan C++"/>
+      <command
+            id="eu.peikov.conan.ui.commands.toggleConan"
+            name="Enable/Disable Conan C++ Feature"
+            categoryId="eu.peikov.conan.ui.commands.category"/>
+      <command
+            id="eu.peikov.conan.ui.commands.enableConan"
+            name="Enable Conan C++ Support"
+            categoryId="eu.peikov.conan.ui.commands.category"/>
+      <command
+            id="eu.peikov.conan.ui.commands.disableConan"
+            name="Disable Conan C++ Support"
+            categoryId="eu.peikov.conan.ui.commands.category"/>
+      <command
+            id="eu.peikov.conan.ui.commands.runInstall"
+            name="Run Conan Install"
+            categoryId="eu.peikov.conan.ui.commands.category"/>
+      <command
+            id="eu.peikov.conan.ui.commands.runConanBuild"
+            name="Run Conan Build (conan build .)"
+            categoryId="eu.peikov.conan.ui.commands.category"/>
+      <command
+            id="eu.peikov.conan.ui.commands.runCmakeBuild"
+            name="Build with CMake + Ninja (Local / SSH)"
+            categoryId="eu.peikov.conan.ui.commands.category"/>
+      <command
+            id="eu.peikov.conan.ui.commands.runTestPackage"
+            name="Run Conan test_package (conan create)"
+            categoryId="eu.peikov.conan.ui.commands.category"/>
+      <command
+            id="eu.peikov.conan.ui.commands.runConanTest"
+            name="Run Conan test (test_package only)"
+            categoryId="eu.peikov.conan.ui.commands.category"/>
+      <command
+            id="eu.peikov.conan.ui.commands.runGTest"
+            name="Run GTest / GMock Tests"
+            categoryId="eu.peikov.conan.ui.commands.category"/>
+      <command
+            id="eu.peikov.conan.ui.commands.runBenchmark"
+            name="Run Google Benchmarks"
+            categoryId="eu.peikov.conan.ui.commands.category"/>
+      <command
+            id="eu.peikov.conan.ui.commands.scaffoldTestPackage"
+            name="Scaffold test_package/ (GTest/GMock + Benchmark)"
+            categoryId="eu.peikov.conan.ui.commands.category"/>
+      <command
+            id="eu.peikov.conan.ui.commands.checkUpdates"
+            name="Check Conan Package Updates"
+            categoryId="eu.peikov.conan.ui.commands.category"/>
+      <command
+            id="eu.peikov.conan.ui.commands.pushPackage"
+            name="Push / Upload Package to Registry (Local / Nexus)..."
+            categoryId="eu.peikov.conan.ui.commands.category"/>
+      <command
+            id="eu.peikov.conan.ui.commands.openProperties"
+            name="Open Conan Configuration..."
+            categoryId="eu.peikov.conan.ui.commands.category"/>
+   </extension>
+
+   <extension point="org.eclipse.ui.handlers">
+      <handler
+            commandId="eu.peikov.conan.ui.commands.toggleConan"
+            class="eu.peikov.conan.ui.handlers.ToggleConanNatureHandler"/>
+      <handler
+            commandId="eu.peikov.conan.ui.commands.enableConan"
+            class="eu.peikov.conan.ui.handlers.EnableConanNatureHandler"/>
+      <handler
+            commandId="eu.peikov.conan.ui.commands.disableConan"
+            class="eu.peikov.conan.ui.handlers.DisableConanNatureHandler"/>
+      <handler
+            commandId="eu.peikov.conan.ui.commands.runInstall"
+            class="eu.peikov.conan.ui.handlers.RunConanInstallHandler"/>
+      <handler
+            commandId="eu.peikov.conan.ui.commands.runConanBuild"
+            class="eu.peikov.conan.ui.handlers.RunConanBuildHandler"/>
+      <handler
+            commandId="eu.peikov.conan.ui.commands.runCmakeBuild"
+            class="eu.peikov.conan.ui.handlers.RunCmakeBuildHandler"/>
+      <handler
+            commandId="eu.peikov.conan.ui.commands.runTestPackage"
+            class="eu.peikov.conan.ui.handlers.RunConanTestPackageHandler"/>
+      <handler
+            commandId="eu.peikov.conan.ui.commands.runConanTest"
+            class="eu.peikov.conan.ui.handlers.RunConanTestOnlyHandler"/>
+      <handler
+            commandId="eu.peikov.conan.ui.commands.runGTest"
+            class="eu.peikov.conan.ui.handlers.RunGTestHandler"/>
+      <handler
+            commandId="eu.peikov.conan.ui.commands.runBenchmark"
+            class="eu.peikov.conan.ui.handlers.RunGoogleBenchmarkHandler"/>
+      <handler
+            commandId="eu.peikov.conan.ui.commands.scaffoldTestPackage"
+            class="eu.peikov.conan.ui.handlers.ScaffoldTestPackageHandler"/>
+      <handler
+            commandId="eu.peikov.conan.ui.commands.checkUpdates"
+            class="eu.peikov.conan.ui.handlers.CheckConanUpdatesHandler"/>
+      <handler
+            commandId="eu.peikov.conan.ui.commands.pushPackage"
+            class="eu.peikov.conan.ui.handlers.PushConanPackageHandler"/>
+      <handler
+            commandId="eu.peikov.conan.ui.commands.openProperties"
+            class="eu.peikov.conan.ui.handlers.OpenConanPropertiesHandler"/>
+   </extension>
+
+   <!-- Menus & Left-Click Project Explorer Toolbar Action -->
+   <extension point="org.eclipse.ui.menus">
+      <!-- Left-click toolbar action button in Project Explorer & main toolbar -->
+      <menuContribution locationURI="toolbar:org.eclipse.ui.navigator.ProjectExplorer?after=additions">
+         <command
+               commandId="eu.peikov.conan.ui.commands.toggleConan"
+               label="Conan"
+               tooltip="Enable or Disable Conan C++ Feature on Selected Project"
+               style="push"/>
+      </menuContribution>
+      <menuContribution locationURI="toolbar:org.eclipse.ui.main.toolbar?after=additions">
+         <toolbar id="eu.peikov.conan.ui.toolbar" label="Conan C++">
+            <command
+                  commandId="eu.peikov.conan.ui.commands.toggleConan"
+                  label="Enable Conan"
+                  tooltip="Enable or Disable Conan C++ Feature on Selected Project"
+                  style="push"/>
+            <command
+                  commandId="eu.peikov.conan.ui.commands.runInstall"
+                  label="Conan Install"
+                  tooltip="Run Conan Install on Selected Project"
+                  style="push"/>
+            <command
+                  commandId="eu.peikov.conan.ui.commands.runConanBuild"
+                  label="Conan Build"
+                  tooltip="Run Conan Build (conan build .) on Selected Project"
+                  style="push"/>
+            <command
+                  commandId="eu.peikov.conan.ui.commands.runCmakeBuild"
+                  label="CMake + Ninja Build"
+                  tooltip="Run Conan Install + CMake + Ninja Build (Local or SSH Remote)"
+                  style="push"/>
+         </toolbar>
+      </menuContribution>
+
+      <!-- Configure submenu on project -->
+      <menuContribution locationURI="popup:org.eclipse.ui.projectConfigure?after=additions">
+         <command
+               commandId="eu.peikov.conan.ui.commands.enableConan"
+               label="Enable Conan C++ Support"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <with variable="selection">
+                  <iterate ifEmpty="false" operator="and">
+                     <adapt type="org.eclipse.core.resources.IProject">
+                        <not>
+                           <test property="org.eclipse.core.resources.projectNature"
+                                 value="eu.peikov.conan.builder.conanNature"/>
+                        </not>
+                     </adapt>
+                  </iterate>
+               </with>
+            </visibleWhen>
+         </command>
+         <command
+               commandId="eu.peikov.conan.ui.commands.disableConan"
+               label="Disable Conan C++ Support"
+               style="push">
+            <visibleWhen checkEnabled="false">
+               <with variable="selection">
+                  <iterate ifEmpty="false" operator="and">
+                     <adapt type="org.eclipse.core.resources.IProject">
+                        <test property="org.eclipse.core.resources.projectNature"
+                              value="eu.peikov.conan.builder.conanNature"/>
+                     </adapt>
+                  </iterate>
+               </with>
+            </visibleWhen>
+         </command>
+      </menuContribution>
+
+      <!-- Dedicated Conan C++ popup menu on projects -->
+      <menuContribution locationURI="popup:org.eclipse.ui.popup.any?after=additions">
+         <menu id="eu.peikov.conan.ui.projectMenu" label="Conan C++">
+            <visibleWhen checkEnabled="false">
+               <with variable="selection">
+                  <iterate ifEmpty="false" operator="and">
+                     <adapt type="org.eclipse.core.resources.IProject"/>
+                  </iterate>
+               </with>
+            </visibleWhen>
+            <command commandId="eu.peikov.conan.ui.commands.toggleConan" label="Enable / Disable Conan Feature"/>
+            <separator name="actions" visible="true"/>
+            <command commandId="eu.peikov.conan.ui.commands.runInstall" label="Run Conan Install"/>
+            <command commandId="eu.peikov.conan.ui.commands.runConanBuild" label="Run Conan Build (conan build .)"/>
+            <command commandId="eu.peikov.conan.ui.commands.runCmakeBuild" label="Build with CMake + Ninja (Local / SSH)"/>
+            <separator name="testing" visible="true"/>
+            <command commandId="eu.peikov.conan.ui.commands.runTestPackage" label="Run Conan test_package (conan create)"/>
+            <command commandId="eu.peikov.conan.ui.commands.runConanTest" label="Run Conan test (test_package only)"/>
+            <command commandId="eu.peikov.conan.ui.commands.runGTest" label="Run GTest / GMock Tests"/>
+            <command commandId="eu.peikov.conan.ui.commands.runBenchmark" label="Run Google Benchmarks"/>
+            <command commandId="eu.peikov.conan.ui.commands.scaffoldTestPackage" label="Scaffold test_package/ (GTest + Benchmark)"/>
+            <separator name="updates" visible="true"/>
+            <command commandId="eu.peikov.conan.ui.commands.checkUpdates" label="Check for Package Updates"/>
+            <command commandId="eu.peikov.conan.ui.commands.pushPackage" label="Push / Upload Package (Local / Nexus)..."/>
+            <separator name="config" visible="true"/>
+            <command commandId="eu.peikov.conan.ui.commands.openProperties" label="Conan Configuration..."/>
+         </menu>
+      </menuContribution>
+   </extension>
+
+   <!-- Project Label Decorator -->
+   <extension point="org.eclipse.ui.decorators">
+      <decorator
+            id="eu.peikov.conan.ui.projectDecorator"
+            label="Conan C++ Project Decorator"
+            lightweight="true"
+            state="true"
+            class="eu.peikov.conan.ui.ConanProjectDecorator">
+         <enablement>
+            <objectClass name="org.eclipse.core.resources.IProject"/>
+         </enablement>
+      </decorator>
+   </extension>
+
+   <!-- Views -->
+   <extension point="org.eclipse.ui.views">
+      <category
+            id="eu.peikov.conan.ui.views.category"
+            name="Conan C++"/>
+      <view
+            id="eu.peikov.conan.ui.views.dependencies"
+            name="Conan Workspace &amp; Dependencies"
+            category="eu.peikov.conan.ui.views.category"
+            class="eu.peikov.conan.ui.views.ConanDependenciesView"/>
+      <view
+            id="eu.peikov.conan.ui.views.packages"
+            name="Conan Packages"
+            category="eu.peikov.conan.ui.views.category"
+            class="eu.peikov.conan.ui.views.ConanPackagesView"/>
+      <view
+            id="eu.peikov.conan.ui.views.updates"
+            name="Conan Package Updates"
+            category="eu.peikov.conan.ui.views.category"
+            class="eu.peikov.conan.ui.views.ConanUpdatesView"/>
+      <view
+            id="eu.peikov.conan.ui.views.snippets"
+            name="Conan Snippets &amp; Templates"
+            category="eu.peikov.conan.ui.views.category"
+            class="eu.peikov.conan.ui.views.ConanSnippetsView"/>
+      <view
+            id="eu.peikov.conan.ui.views.testResults"
+            name="Conan Tests &amp; Benchmarks"
+            category="eu.peikov.conan.ui.views.category"
+            class="eu.peikov.conan.ui.views.ConanTestResultsView"/>
+   </extension>
+</plugin>

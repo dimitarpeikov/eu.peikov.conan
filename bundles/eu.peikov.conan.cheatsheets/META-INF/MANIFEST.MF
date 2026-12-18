@@ -1,0 +1,15 @@
+Manifest-Version: 1.0
+Bundle-ManifestVersion: 2
+Bundle-Name: CMT Conan C++ Cheat Sheets
+Bundle-SymbolicName: eu.peikov.conan.cheatsheets;singleton:=true
+Bundle-Version: 0.1.1.qualifier
+Bundle-Vendor: eu.peikov
+Require-Bundle: org.eclipse.ui,
+ org.eclipse.ui.cheatsheets,
+ org.eclipse.core.runtime,
+ eu.peikov.conan.core,
+ eu.peikov.conan.ui
+Bundle-RequiredExecutionEnvironment: JavaSE-25
+Automatic-Module-Name: eu.peikov.conan.cheatsheets
+Bundle-ActivationPolicy: lazy
+Export-Package: eu.peikov.conan.cheatsheets.actions

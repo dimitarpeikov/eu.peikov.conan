@@ -1,0 +1,35 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<schema targetNamespace="eu.peikov.conan.core" xmlns="http://www.w3.org/2001/XMLSchema">
+<annotation>
+      <appinfo>
+         <meta.schema plugin="eu.peikov.conan.core" id="buildIntegrations" name="Conan Build System Integrations"/>
+      </appinfo>
+      <documentation>
+         Allows plugins to hook into Conan install results to wire toolchains, CMake presets, Meson files, or CDT include paths.
+      </documentation>
+   </annotation>
+   <element name="extension">
+      <complexType>
+         <sequence>
+            <element ref="integration" minOccurs="1" maxOccurs="unbounded"/>
+         </sequence>
+         <attribute name="point" type="string" use="required"/>
+         <attribute name="id" type="string"/>
+         <attribute name="name" type="string"/>
+      </complexType>
+   </element>
+   <element name="integration">
+      <complexType>
+         <attribute name="id" type="string" use="required"/>
+         <attribute name="name" type="string" use="required"/>
+         <attribute name="priority" type="string" default="50"/>
+         <attribute name="class" type="string" use="required">
+            <annotation>
+               <appinfo>
+                  <meta.attribute kind="java" basedOn=":eu.peikov.conan.core.extensions.IConanBuildIntegration"/>
+               </appinfo>
+            </annotation>
+         </attribute>
+      </complexType>
+   </element>
+</schema>

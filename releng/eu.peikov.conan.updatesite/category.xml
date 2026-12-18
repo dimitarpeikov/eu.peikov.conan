@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<site>
+   <feature id="eu.peikov.conan.feature">
+      <category name="eu.peikov.conan.category"/>
+   </feature>
+   <category-def name="eu.peikov.conan.category" label="Conan C++ Management Tools">
+      <description>
+         Conan 2.x C++ builder, Python venv manager, registry/profile configuration,
+         package update checker, editors, snippets, and cheat sheets for Eclipse.
+      </description>
+   </category-def>
+</site>

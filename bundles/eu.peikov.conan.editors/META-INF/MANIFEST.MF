@@ -1,0 +1,22 @@
+Manifest-Version: 1.0
+Bundle-ManifestVersion: 2
+Bundle-Name: CMT Conan Recipe Editors
+Bundle-SymbolicName: eu.peikov.conan.editors;singleton:=true
+Bundle-Version: 0.1.1.qualifier
+Bundle-Activator: eu.peikov.conan.editors.ConanEditorsPlugin
+Bundle-Vendor: eu.peikov
+Require-Bundle: org.eclipse.ui,
+ org.eclipse.ui.ide,
+ org.eclipse.ui.editors,
+ org.eclipse.ui.workbench.texteditor,
+ org.eclipse.jface.text,
+ org.eclipse.core.runtime,
+ org.eclipse.core.resources,
+ eu.peikov.conan.core
+Bundle-RequiredExecutionEnvironment: JavaSE-25
+Automatic-Module-Name: eu.peikov.conan.editors
+Bundle-ActivationPolicy: lazy
+Export-Package: eu.peikov.conan.editors,
+ eu.peikov.conan.editors.assist,
+ eu.peikov.conan.editors.quickfix,
+ eu.peikov.conan.editors.syntax

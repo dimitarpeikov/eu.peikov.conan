@@ -1,0 +1,15 @@
+Manifest-Version: 1.0
+Bundle-ManifestVersion: 2
+Bundle-Name: CMT Conan Core Tests
+Bundle-SymbolicName: eu.peikov.conan.core.tests
+Bundle-Version: 0.1.1.qualifier
+Bundle-Vendor: eu.peikov
+Require-Bundle: eu.peikov.conan.core,
+ eu.peikov.conan.builder,
+ eu.peikov.conan.editors,
+ eu.peikov.conan.launch,
+ org.eclipse.core.resources,
+ org.eclipse.swt
+Import-Package: org.junit.jupiter.api
+Bundle-RequiredExecutionEnvironment: JavaSE-25
+Automatic-Module-Name: eu.peikov.conan.core.tests

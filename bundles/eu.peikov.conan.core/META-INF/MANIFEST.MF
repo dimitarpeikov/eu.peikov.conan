@@ -1,0 +1,25 @@
+Manifest-Version: 1.0
+Bundle-ManifestVersion: 2
+Bundle-Name: CMT Conan C++ Core
+Bundle-SymbolicName: eu.peikov.conan.core;singleton:=true
+Bundle-Version: 0.1.1.qualifier
+Bundle-Activator: eu.peikov.conan.core.ConanCorePlugin
+Bundle-Vendor: eu.peikov
+Require-Bundle: org.eclipse.core.runtime,
+ org.eclipse.core.resources
+Bundle-RequiredExecutionEnvironment: JavaSE-25
+Automatic-Module-Name: eu.peikov.conan.core
+Bundle-ActivationPolicy: lazy
+Export-Package: eu.peikov.conan.core,
+ eu.peikov.conan.core.cli,
+ eu.peikov.conan.core.env,
+ eu.peikov.conan.core.extensions,
+ eu.peikov.conan.core.json,
+ eu.peikov.conan.core.model,
+ eu.peikov.conan.core.preferences,
+ eu.peikov.conan.core.profile,
+ eu.peikov.conan.core.remote,
+ eu.peikov.conan.core.target,
+ eu.peikov.conan.core.testing,
+ eu.peikov.conan.core.toolchain,
+ eu.peikov.conan.core.updates

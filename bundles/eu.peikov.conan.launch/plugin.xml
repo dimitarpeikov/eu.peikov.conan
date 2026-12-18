@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?eclipse version="3.4"?>
+<plugin>
+   <extension-point id="launchCustomizers" name="Conan Remote Launch &amp; GDB Customizers" schema="schema/launchCustomizers.exsd"/>
+
+   <extension point="org.eclipse.debug.core.launchConfigurationTypes">
+      <launchConfigurationType
+            id="eu.peikov.conan.launch.application"
+            name="Conan C++ Application (Local / Remote SSH)"
+            delegate="eu.peikov.conan.launch.ConanLaunchDelegate"
+            modes="run,debug"
+            public="true">
+      </launchConfigurationType>
+   </extension>
+
+   <extension point="org.eclipse.debug.ui.launchConfigurationTabGroups">
+      <launchConfigurationTabGroup
+            id="eu.peikov.conan.launch.tabGroup"
+            type="eu.peikov.conan.launch.application"
+            class="eu.peikov.conan.launch.ui.ConanLaunchTabGroup"/>
+   </extension>
+
+   <extension point="org.eclipse.debug.ui.launchShortcuts">
+      <shortcut
+            id="eu.peikov.conan.launch.shortcut"
+            class="eu.peikov.conan.launch.ui.ConanLaunchShortcut"
+            label="Conan C++ Application (Local / Remote SSH)"
+            modes="run,debug">
+         <contextualLaunch>
+            <enablement>
+               <with variable="selection">
+                  <count value="1"/>
+                  <iterate>
+                     <adapt type="org.eclipse.core.resources.IResource"/>
+                  </iterate>
+               </with>
+            </enablement>
+         </contextualLaunch>
+      </shortcut>
+   </extension>
+</plugin>

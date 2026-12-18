@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?eclipse version="3.4"?>
+<plugin>
+   <extension-point id="buildHooks" name="Conan Builder Lifecycle Hooks" schema="schema/buildHooks.exsd"/>
+
+   <extension
+         id="conanNature"
+         name="Conan C++ Nature"
+         point="org.eclipse.core.resources.natures">
+      <runtime>
+         <run class="eu.peikov.conan.builder.ConanProjectNature"/>
+      </runtime>
+      <builder id="eu.peikov.conan.builder.conanBuilder"/>
+   </extension>
+
+   <extension
+         id="conanBuilder"
+         name="Conan C++ Dependency Builder"
+         point="org.eclipse.core.resources.builders">
+      <builder
+            hasNature="true"
+            callOnEmptyDelta="true"
+            isConfigurable="true">
+         <run class="eu.peikov.conan.builder.ConanIncrementalBuilder"/>
+      </builder>
+   </extension>
+
+   <extension
+         id="conanProblem"
+         name="Conan C++ Problem"
+         point="org.eclipse.core.resources.markers">
+      <super type="org.eclipse.core.resources.problemmarker"/>
+      <persistent value="true"/>
+   </extension>
+
+   <extension point="eu.peikov.conan.core.buildIntegrations">
+      <integration
+            id="eu.peikov.conan.builder.cmakeIntegration"
+            name="CMake Toolchain &amp; Presets Integration"
+            priority="10"
+            class="eu.peikov.conan.builder.integrations.CMakeConanBuildIntegration"/>
+   </extension>
+</plugin>

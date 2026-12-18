@@ -1,0 +1,22 @@
+Manifest-Version: 1.0
+Bundle-ManifestVersion: 2
+Bundle-Name: CMT Conan Launch & Remote GDB Debugging
+Bundle-SymbolicName: eu.peikov.conan.launch;singleton:=true
+Bundle-Version: 0.1.1.qualifier
+Bundle-Activator: eu.peikov.conan.launch.ConanLaunchPlugin
+Bundle-Vendor: eu.peikov
+Require-Bundle: org.eclipse.core.runtime,
+ org.eclipse.core.resources,
+ org.eclipse.core.expressions,
+ org.eclipse.debug.core,
+ org.eclipse.debug.ui,
+ org.eclipse.ui,
+ eu.peikov.conan.core,
+ eu.peikov.conan.builder,
+ eu.peikov.conan.ui
+Bundle-RequiredExecutionEnvironment: JavaSE-25
+Automatic-Module-Name: eu.peikov.conan.launch
+Bundle-ActivationPolicy: lazy
+Export-Package: eu.peikov.conan.launch,
+ eu.peikov.conan.launch.gdb,
+ eu.peikov.conan.launch.ui

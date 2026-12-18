@@ -1,0 +1,34 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<schema targetNamespace="eu.peikov.conan.builder" xmlns="http://www.w3.org/2001/XMLSchema">
+<annotation>
+      <appinfo>
+         <meta.schema plugin="eu.peikov.conan.builder" id="buildHooks" name="Conan Builder Lifecycle Hooks"/>
+      </appinfo>
+      <documentation>
+         Allows external plugins to participate before and after Conan dependency installation during Eclipse builds.
+      </documentation>
+   </annotation>
+   <element name="extension">
+      <complexType>
+         <sequence>
+            <element ref="hook" minOccurs="1" maxOccurs="unbounded"/>
+         </sequence>
+         <attribute name="point" type="string" use="required"/>
+         <attribute name="id" type="string"/>
+         <attribute name="name" type="string"/>
+      </complexType>
+   </element>
+   <element name="hook">
+      <complexType>
+         <attribute name="id" type="string" use="required"/>
+         <attribute name="name" type="string" use="required"/>
+         <attribute name="class" type="string" use="required">
+            <annotation>
+               <appinfo>
+                  <meta.attribute kind="java" basedOn=":eu.peikov.conan.builder.hooks.IConanBuildHook"/>
+               </appinfo>
+            </annotation>
+         </attribute>
+      </complexType>
+   </element>
+</schema>

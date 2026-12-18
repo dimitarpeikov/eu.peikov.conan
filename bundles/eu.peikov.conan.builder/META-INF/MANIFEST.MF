@@ -1,0 +1,16 @@
+Manifest-Version: 1.0
+Bundle-ManifestVersion: 2
+Bundle-Name: CMT Conan C++ Builder
+Bundle-SymbolicName: eu.peikov.conan.builder;singleton:=true
+Bundle-Version: 0.1.1.qualifier
+Bundle-Activator: eu.peikov.conan.builder.ConanBuilderPlugin
+Bundle-Vendor: eu.peikov
+Require-Bundle: org.eclipse.core.runtime,
+ org.eclipse.core.resources,
+ eu.peikov.conan.core
+Bundle-RequiredExecutionEnvironment: JavaSE-25
+Automatic-Module-Name: eu.peikov.conan.builder
+Bundle-ActivationPolicy: lazy
+Export-Package: eu.peikov.conan.builder,
+ eu.peikov.conan.builder.hooks,
+ eu.peikov.conan.builder.integrations

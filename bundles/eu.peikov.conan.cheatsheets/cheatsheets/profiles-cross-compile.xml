@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cheatsheet title="Custom Conan Profiles &amp; Cross-Compilation">
+   <intro>
+      <description>
+         Configure global or project-local Conan 2.x host and build profiles for Debug/Release builds
+         and cross-compilation targets.
+      </description>
+   </intro>
+   <item title="1. Manage Global Profiles">
+      <description>
+         Open <b>Preferences &gt; Conan C++ &gt; Profiles</b> to create or edit shared global profiles
+         in your Conan home directory.
+      </description>
+      <action
+            pluginId="eu.peikov.conan.cheatsheets"
+            class="eu.peikov.conan.cheatsheets.actions.OpenConanToolAction"
+            param1="preference"
+            param2="eu.peikov.conan.ui.preferences.profiles"/>
+   </item>
+   <item title="2. Create Project-Local Profiles (.conan/profiles)">
+      <description>
+         Right-click your project and open <b>Properties &gt; Conan C++ &gt; Profiles</b> to create
+         version-controlled profiles inside <b>.conan/profiles/</b>.
+      </description>
+   </item>
+   <item title="3. Assign Host &amp; Build Profiles">
+      <description>
+         In <b>Properties &gt; Conan C++</b>, enable project-specific settings and select distinct
+         <b>Host Profile (-pr:h)</b> and <b>Build Profile (-pr:b)</b> entries for cross-compilation.
+      </description>
+   </item>
+</cheatsheet>
