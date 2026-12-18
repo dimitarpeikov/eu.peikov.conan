@@ -6,7 +6,7 @@
 
     <groupId>org.eclipse.cmt.conan</groupId>
     <artifactId>org.eclipse.cmt.conan.parent</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>0.1.0</version>
     <packaging>pom</packaging>
 
     <name>Eclipse CMT Conan C++ Parent</name>

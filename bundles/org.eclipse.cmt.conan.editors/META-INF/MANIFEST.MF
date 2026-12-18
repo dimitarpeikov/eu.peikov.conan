@@ -2,7 +2,7 @@ Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
 Bundle-Name: Eclipse CMT Conan Recipe Editors
 Bundle-SymbolicName: org.eclipse.cmt.conan.editors;singleton:=true
-Bundle-Version: 0.1.0.qualifier
+Bundle-Version: 0.1.0
 Bundle-Activator: org.eclipse.cmt.conan.editors.ConanEditorsPlugin
 Bundle-Vendor: Eclipse CMT Conan Project
 Require-Bundle: org.eclipse.ui,
