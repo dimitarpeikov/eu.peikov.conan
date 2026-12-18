@@ -45,14 +45,27 @@ A multi-module Eclipse plugin suite providing **Conan 2.x** C++ dependency manag
   - **Sonatype Nexus 3**: Quick preset for `https://<host>/repository/<conan-hosted>/` with **Login / Test Auth...** using Conan 2.x auth environment variables (credentials are never logged to the console).
 - Push packages via **Conan C++ > Push / Upload Package (Local / Nexus)...** or the **Conan Workspace & Dependencies** view toolbar (supports full `conan create` + binary upload or `--only-recipe` export & upload).
 
+## Installing in Eclipse
+
+1. Open **Help > Install New Software...**
+2. Add the p2 update site URL:
+   - Latest release: `https://dimitarpeikov.github.io/eu.peikov.conan/updates/latest/`
+3. Select **Conan C++ Management Tools (CMT)** (`eu.peikov.conan.feature`) and finish the installation.
+
+All release p2 artifacts are PGP-signed (`tycho-gpg-plugin`) with public key `142F713699109FD6A9137E994E1A559D6E9FBF47` embedded in the p2 repository metadata (`pgp.publicKeys`).
+
 ## Building with Maven Tycho
 
 ```bash
+# Build, run JUnit 5 tests, and PGP-sign the p2 update site
 mvn clean verify
+
+# Build without PGP signing (e.g. local forks / CI without signing key)
+mvn clean verify -Dgpg.skip=true
 ```
 
 The generated p2 update site is produced at:
-`releng/eu.peikov.conan.updatesite/target/repository`
+`releng/eu.peikov.conan.updatesite/target/repository` (and archived as `releng/eu.peikov.conan.updatesite/target/eu.peikov.conan.updatesite-*.zip`).
 
 ## Developing in Eclipse PDE
 

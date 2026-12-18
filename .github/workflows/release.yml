@@ -1,0 +1,83 @@
+name: Release & Publish p2 Update Site
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Import GPG key (when GPG_PRIVATE_KEY secret is configured)
+        id: gpg
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          if [ -n "$GPG_PRIVATE_KEY" ]; then
+            echo "$GPG_PRIVATE_KEY" | gpg --batch --import
+            KEY_ID="${{ secrets.GPG_KEY_ID }}"
+            if [ -z "$KEY_ID" ]; then
+              KEY_ID="142F713699109FD6A9137E994E1A559D6E9FBF47"
+            fi
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            echo "key_id=$KEY_ID" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::GPG_PRIVATE_KEY secret is not set; building without PGP signatures."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build and verify signed p2 update site
+        env:
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          if [ "${{ steps.gpg.outputs.enabled }}" = "true" ]; then
+            mvn -B clean verify -Dgpg.keyname="${{ steps.gpg.outputs.key_id }}"
+          else
+            mvn -B clean verify -Dgpg.skip=true
+          fi
+
+      - name: Determine release version
+        id: version
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          VER="${TAG#v}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare gh-pages payload
+        run: |
+          mkdir -p gh-pages-stage/updates/${{ steps.version.outputs.version }}
+          mkdir -p gh-pages-stage/updates/latest
+          cp -r releng/eu.peikov.conan.updatesite/target/repository/* gh-pages-stage/updates/${{ steps.version.outputs.version }}/
+          cp -r releng/eu.peikov.conan.updatesite/target/repository/* gh-pages-stage/updates/latest/
+
+      - name: Publish p2 update site to gh-pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./gh-pages-stage
+          keep_files: true
+          commit_message: "Publish p2 update site ${{ steps.version.outputs.tag }}"
+
+      - name: Create GitHub Release with update site archive
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: releng/eu.peikov.conan.updatesite/target/eu.peikov.conan.updatesite-*.zip

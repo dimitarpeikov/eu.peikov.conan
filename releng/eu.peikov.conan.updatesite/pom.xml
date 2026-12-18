@@ -14,4 +14,22 @@
     <artifactId>eu.peikov.conan.updatesite</artifactId>
     <packaging>eclipse-repository</packaging>
     <name>CMT Conan Update Site</name>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.eclipse.tycho</groupId>
+                <artifactId>tycho-gpg-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>sign-p2-artifacts</id>
+                        <phase>prepare-package</phase>
+                        <goals>
+                            <goal>sign-p2-artifacts</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
 </project>

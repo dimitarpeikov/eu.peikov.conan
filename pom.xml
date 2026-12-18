@@ -16,6 +16,8 @@
         <tycho.version>5.0.4</tycho.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.release>25</maven.compiler.release>
+        <gpg.keyname>142F713699109FD6A9137E994E1A559D6E9FBF47</gpg.keyname>
+        <gpg.skip>false</gpg.skip>
     </properties>
 
     <modules>
@@ -93,6 +95,18 @@
                     <version>${tycho.version}</version>
                     <configuration>
                         <includeAllDependencies>false</includeAllDependencies>
+                    </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>org.eclipse.tycho</groupId>
+                    <artifactId>tycho-gpg-plugin</artifactId>
+                    <version>${tycho.version}</version>
+                    <configuration>
+                        <keyname>${gpg.keyname}</keyname>
+                        <skip>${gpg.skip}</skip>
+                        <addPublicKeyToRepo>true</addPublicKeyToRepo>
+                        <addPublicKeyToArtifacts>true</addPublicKeyToArtifacts>
+                        <skipIfJarsigned>false</skipIfJarsigned>
                     </configuration>
                 </plugin>
                 <plugin>
