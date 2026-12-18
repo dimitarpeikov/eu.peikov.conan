@@ -2,7 +2,7 @@ Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
 Bundle-Name: CMT Conan Launch & Remote GDB Debugging
 Bundle-SymbolicName: eu.peikov.conan.launch;singleton:=true
-Bundle-Version: 0.1.0
+Bundle-Version: 0.1.1.qualifier
 Bundle-Activator: eu.peikov.conan.launch.ConanLaunchPlugin
 Bundle-Vendor: eu.peikov
 Require-Bundle: org.eclipse.core.runtime,

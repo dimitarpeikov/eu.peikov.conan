@@ -2,7 +2,7 @@
 <feature
       id="eu.peikov.conan.feature"
       label="Conan C++ Management Tools (CMT)"
-      version="0.1.0"
+      version="0.1.1.qualifier"
       provider-name="eu.peikov">
 
    <description>
