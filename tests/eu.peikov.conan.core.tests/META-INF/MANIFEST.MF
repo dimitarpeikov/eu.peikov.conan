@@ -2,7 +2,7 @@ Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
 Bundle-Name: CMT Conan Core Tests
 Bundle-SymbolicName: eu.peikov.conan.core.tests
-Bundle-Version: 0.1.1.qualifier
+Bundle-Version: 0.1.0
 Bundle-Vendor: eu.peikov
 Require-Bundle: eu.peikov.conan.core,
  eu.peikov.conan.builder,

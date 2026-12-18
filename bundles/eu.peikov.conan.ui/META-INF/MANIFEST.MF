@@ -2,7 +2,7 @@ Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
 Bundle-Name: CMT Conan C++ UI
 Bundle-SymbolicName: eu.peikov.conan.ui;singleton:=true
-Bundle-Version: 0.1.1.qualifier
+Bundle-Version: 0.1.0
 Bundle-Activator: eu.peikov.conan.ui.ConanUiPlugin
 Bundle-Vendor: eu.peikov
 Require-Bundle: org.eclipse.ui,
