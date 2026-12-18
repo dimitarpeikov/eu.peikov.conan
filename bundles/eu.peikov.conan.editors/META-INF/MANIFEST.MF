@@ -2,7 +2,7 @@ Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
 Bundle-Name: CMT Conan Recipe Editors
 Bundle-SymbolicName: eu.peikov.conan.editors;singleton:=true
-Bundle-Version: 0.1.1
+Bundle-Version: 0.1.2.qualifier
 Bundle-Activator: eu.peikov.conan.editors.ConanEditorsPlugin
 Bundle-Vendor: eu.peikov
 Require-Bundle: org.eclipse.ui,
