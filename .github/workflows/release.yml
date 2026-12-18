@@ -61,6 +61,7 @@ jobs:
           echo "version=$VER" >> "$GITHUB_OUTPUT"
 
       - name: Prepare gh-pages payload
+        if: steps.gpg.outputs.enabled == 'true'
         run: |
           mkdir -p gh-pages-stage/updates/${{ steps.version.outputs.version }}
           mkdir -p gh-pages-stage/updates/latest
@@ -68,6 +69,7 @@ jobs:
           cp -r releng/eu.peikov.conan.updatesite/target/repository/* gh-pages-stage/updates/latest/
 
       - name: Publish p2 update site to gh-pages
+        if: steps.gpg.outputs.enabled == 'true'
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
@@ -76,7 +78,7 @@ jobs:
           commit_message: "Publish p2 update site ${{ steps.version.outputs.tag }}"
 
       - name: Create GitHub Release with update site archive
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') && steps.gpg.outputs.enabled == 'true'
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
